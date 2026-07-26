@@ -1,0 +1,258 @@
+---
+/* ===========================================================================
+   /writing/[slug] — the reading template.
+
+   Astro 5 content layer: getCollection → render(entry), params from entry.id.
+   Prev/next and related entries are resolved once in getStaticPaths and passed
+   down as plain data, so the page itself does no extra collection work.
+   =========================================================================== */
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Base from '@/layouts/Base.astro';
+import ArticleToc from '@/components/writing/ArticleToc.astro';
+import EntryNav from '@/components/writing/EntryNav.astro';
+import KindTag from '@/components/writing/KindTag.astro';
+import Prose from '@/components/writing/Prose.astro';
+import RelatedEntries from '@/components/writing/RelatedEntries.astro';
+import SourceLink from '@/components/writing/SourceLink.astro';
+import TopicList from '@/components/writing/TopicList.astro';
+import { url } from '@/lib/url';
+
+/* --- Frontmatter dates are plain YYYY-MM-DD and coerce to UTC midnight.
+       Formatting them in a westward timezone would shift them a day. --- */
+const longDate = new Intl.DateTimeFormat('en-US', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
+const isoDate = (d: Date) => d.toISOString().slice(0, 10);
+
+interface Ref {
+  id: string;
+  title: string;
+  kind: 'whitepaper' | 'essay' | 'brief';
+  dateISO: string;
+  dateLabel: string;
+}
+
+export async function getStaticPaths() {
+  // Astro hoists getStaticPaths out of the component scope, so it cannot reach
+  // consts declared above for the template. The date reducer is repeated here
+  // deliberately rather than shared through a module the page does not own.
+  const stamp = (d: Date) => d.toISOString().slice(0, 10);
+  const toRef = (entry: CollectionEntry<'writing'>): Ref => ({
+    id: entry.id,
+    title: entry.data.title,
+    kind: entry.data.kind,
+    dateISO: stamp(entry.data.date),
+    dateLabel: stamp(entry.data.date),
+  });
+
+  const entries = (await getCollection('writing', ({ data }) => !data.draft)).sort(
+    (a, b) => b.data.date.getTime() - a.data.date.getTime(),
+  );
+
+  return entries.map((entry, i) => {
+    const newer = entries[i - 1];
+    const older = entries[i + 1];
+
+    // Related: shared topics first, then recency. Cheap, and entirely static.
+    const related = entries
+      .filter((other) => other.id !== entry.id)
+      .map((other) => ({
+        other,
+        shared: other.data.topics.filter((topic) => entry.data.topics.includes(topic)),
+      }))
+      .filter((candidate) => candidate.shared.length > 0)
+      .sort(
+        (a, b) =>
+          b.shared.length - a.shared.length ||
+          b.other.data.date.getTime() - a.other.data.date.getTime(),
+      )
+      .slice(0, 3)
+      .map((candidate) => ({ ...toRef(candidate.other), shared: candidate.shared[0] as string }));
+
+    return {
+      params: { slug: entry.id },
+      props: {
+        entry,
+        newer: newer ? toRef(newer) : null,
+        older: older ? toRef(older) : null,
+        related,
+      },
+    };
+  });
+}
+
+interface Props {
+  entry: CollectionEntry<'writing'>;
+  newer: Ref | null;
+  older: Ref | null;
+  related: (Ref & { shared: string })[];
+}
+
+const { entry, newer, older, related } = Astro.props;
+const { Content, headings } = await render(entry);
+
+const { title, summary, kind, date, topics, url: sourceUrl } = entry.data;
+
+/* --- Where it ran first, derived from the host rather than assumed. --- */
+function publisher(href: string): string {
+  try {
+    const host = new URL(href).hostname.replace(/^www\./, '');
+    if (host.endsWith('linkedin.com')) return 'LinkedIn';
+    if (host.endsWith('github.com')) return 'GitHub';
+    if (host.endsWith('substack.com')) return 'Substack';
+    if (host.endsWith('medium.com')) return 'Medium';
+    return host;
+  } catch {
+    return 'elsewhere';
+  }
+}
+const sourceLabel = sourceUrl ? publisher(sourceUrl) : null;
+
+/* --- Length, counted from the source rather than estimated. Rounded to 50 so
+       it never implies a precision it does not have. --- */
+const rawWords = entry.body ? entry.body.trim().split(/\s+/).filter(Boolean).length : 0;
+const words = rawWords > 0 ? Math.round(rawWords / 50) * 50 : 0;
+const wordLabel = words > 0 ? `≈${words.toLocaleString('en-US')} words` : null;
+
+/* The section rail is only worth the space once a piece has real structure. */
+const hasToc = headings.filter((h) => h.depth === 2).length > 2;
+---
+
+<Base title={title} description={summary}>
+  <article>
+    <!-- ================================================================
+         HEADER
+         ================================================================ -->
+    <header class="relative overflow-hidden pt-12 pb-10 md:pt-16 md:pb-14">
+      <div
+        class="grid-field mask-fade-b pointer-events-none absolute inset-0 opacity-40"
+        aria-hidden="true"
+      >
+      </div>
+
+      <div class="shell relative">
+        <a
+          href={url('/writing')}
+          class="inline-flex items-center gap-2 font-[family-name:var(--font-mono)] text-[0.65rem] tracking-[0.14em] text-[var(--color-ink-mute)] uppercase transition-colors hover:text-[var(--color-violet-glow)]"
+        >
+          <span aria-hidden="true">←</span> All writing
+        </a>
+
+        <div class="mt-8 flex flex-wrap items-center gap-4" data-reveal>
+          <KindTag kind={kind} />
+          <time
+            datetime={isoDate(date)}
+            class="font-[family-name:var(--font-mono)] text-[0.7rem] tracking-[0.14em] text-[var(--color-ink-mute)] uppercase"
+          >
+            {longDate.format(date)}
+          </time>
+        </div>
+
+        <h1
+          class="text-display-sm mt-6 max-w-[26ch]"
+          data-reveal
+          style="--reveal-delay: 60ms"
+        >
+          {title}
+        </h1>
+
+        <p
+          class="mt-7 max-w-[62ch] text-[1.1875rem] leading-[1.7] text-[var(--color-ink-dim)]"
+          data-reveal
+          style="--reveal-delay: 120ms"
+        >
+          {summary}
+        </p>
+
+        <div
+          class="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4 border-y border-[var(--color-rule)] py-5"
+        >
+          <div class="flex grow flex-wrap items-center gap-x-4 gap-y-3">
+            <span class="eyebrow eyebrow-plain text-[var(--color-ink-faint)]">Topics</span>
+            <TopicList topics={[...topics]} label={`Topics in ${title}`} />
+          </div>
+          {
+            wordLabel && (
+              <span class="font-[family-name:var(--font-mono)] text-[0.65rem] tracking-[0.14em] text-[var(--color-ink-faint)] uppercase tabular-nums">
+                {wordLabel}
+              </span>
+            )
+          }
+        </div>
+
+        {
+          sourceUrl && sourceLabel && (
+            <p class="mt-6">
+              <SourceLink
+                href={sourceUrl}
+                label={sourceLabel}
+                prefix="Originally published on"
+                ariaLabel={`${title} — originally published on ${sourceLabel}, opens in a new tab`}
+              />
+            </p>
+          )
+        }
+      </div>
+    </header>
+
+    <!-- ================================================================
+         BODY — a real measure, a section index in the gutter on wide
+         screens, and nothing else competing with the text.
+         ================================================================ -->
+    <div class="shell pb-16 md:pb-24">
+      <!-- No `items-start` here: it would shrink the rail column to the height
+           of the <nav> inside it, leaving the sticky element zero room to
+           travel and killing the behaviour entirely. Default `stretch` gives
+           the column the full row height, which is what sticky needs. -->
+      <div class="flex flex-col gap-14 lg:flex-row lg:gap-16">
+        <!-- The reading column stays in the same place on every piece,
+             aligned under the title, whether or not there is a rail.
+             62ch of the "0" advance lands near 70 rendered characters in
+             Inter, which is the top of the comfortable band. -->
+        <div class="w-full max-w-[62ch] min-w-0">
+          <Prose>
+            <Content />
+          </Prose>
+        </div>
+
+        {
+          hasToc && (
+            <div class="hidden w-[15rem] shrink-0 lg:block">
+              <ArticleToc
+                headings={headings}
+                class="lg:sticky lg:top-[calc(var(--nav-h)+2.5rem)]"
+              />
+            </div>
+          )
+        }
+      </div>
+    </div>
+  </article>
+
+  <!-- ==================================================================
+       CLOSE — related by topic, then the adjacent pieces by date.
+       ================================================================== -->
+  <section class="section-tight shell border-t border-[var(--color-rule)]">
+    {related.length > 0 && <RelatedEntries items={related} />}
+
+    {
+      (older || newer) && (
+        <div class:list={[related.length > 0 ? 'mt-16' : '']}>
+          <h2 class="eyebrow">Adjacent</h2>
+          <div class="mt-8">
+            <EntryNav older={older} newer={newer} />
+          </div>
+        </div>
+      )
+    }
+
+    <div class="mt-14">
+      <a href={url('/writing')} class="btn btn-ghost">
+        <span aria-hidden="true">←</span> All writing
+      </a>
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,36 @@
+---
+/**
+ * The kind marker carried by every writing entry. Whitepapers read as the
+ * substantial tier (violet), essays as the running commentary, briefs as
+ * telemetry. Purely typographic — no icon, no colour-only meaning.
+ */
+interface Props {
+  kind: 'whitepaper' | 'essay' | 'brief';
+  class?: string;
+}
+
+const { kind, class: className = '' } = Astro.props;
+
+const label: Record<Props['kind'], string> = {
+  whitepaper: 'Whitepaper',
+  essay: 'Essay',
+  brief: 'Brief',
+};
+
+const tone: Record<Props['kind'], string> = {
+  whitepaper:
+    'border-[var(--color-violet-deep)] bg-[var(--color-violet)]/10 text-[var(--color-violet-glow)]',
+  essay: 'border-[var(--color-rule-bright)] text-[var(--color-ink-mute)]',
+  brief: 'border-[var(--color-cyan-dim)] text-[var(--color-cyan)]',
+};
+---
+
+<span
+  class:list={[
+    'inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 font-[family-name:var(--font-mono)] text-[0.625rem] leading-none tracking-[0.14em] uppercase',
+    tone[kind],
+    className,
+  ]}
+>
+  {label[kind]}
+</span>

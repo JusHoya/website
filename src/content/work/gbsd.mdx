@@ -1,0 +1,108 @@
+---
+title: 'GBSD — Guidance & Control, IMU, Rate/Velocity'
+tagline: 'Responsible Engineer for three avionics subsystems, and the analysis stack that made their requirements derivable'
+kind: 'program'
+org: 'The Boeing Company'
+role: 'Responsible Engineer — Guidance & Control, IMU, Rate/Velocity'
+period: 'May 2018 — Oct 2019'
+year: 2018
+status: 'Delivered'
+summary: >-
+  First program out of graduate school, and immediately Responsible Engineer for three
+  subsystems: Guidance & Control, the Inertial Measurement Unit, and Rate/Velocity
+  sub-components. He led the effort to derive system-level GN&C requirements and wrote
+  the custom analysis stack the derivation depended on — a C++ sensor-dynamics model,
+  MATLAB gravity-anomaly and processor-throughput analyses, latency analysis — where
+  off-the-shelf tools were insufficient.
+domains:
+  - 'Guidance & control'
+  - 'Inertial measurement'
+  - 'Requirements derivation'
+  - 'Sensor modeling'
+stack:
+  - 'C++'
+  - 'MATLAB'
+  - 'CAD'
+  - 'Model-based engineering'
+metrics:
+  - value: '3'
+    label: 'Subsystems owned as Responsible Engineer'
+    note: 'Guidance & Control, IMU, Rate/Velocity'
+  - value: 'System-level'
+    label: 'GN&C requirements derived'
+    note: 'Led the derivation effort'
+  - value: 'Company IP'
+    label: 'Parts-database tool'
+    note: 'Presented to the Boeing Technical Fellow Association, Aug 2018'
+  - value: 'Sled test'
+    label: 'Successful run'
+    note: 'Sensor fixture developed with structures, VS&A, and avionics'
+featured: false
+order: 13
+provenance: 'resume'
+---
+
+## Three subsystems, first job
+
+Hoyer finished his M.S. at Auburn in May 2018 and started at Boeing the same month.
+He was made Responsible Engineer for the Guidance & Control subsystem, the Inertial
+Measurement Unit, and the Rate/Velocity sub-components — three named accountabilities
+on a major defense program, held by an engineer in his first job out of graduate
+school.
+
+The Responsible Engineer scope is the same everywhere it appears in his career:
+system design and development, system analysis, system testing, data collection and
+analysis, test procedure and drawing documentation, briefings developed and
+presented, requirements and verification management, coordination with teams across
+multiple sites, and translation of variance-form technical data into a model-based
+engineering environment. He also built CAD models to raise the fidelity of avionics
+components ahead of a major customer deliverable package, and helped task the
+avionics intern cohort through the summer of 2019.
+
+## Deriving the requirements nobody had written yet
+
+The headline technical contribution was leading the effort to derive system-level
+GN&C requirements. On an early-phase program that is the load-bearing work. Every
+downstream allocation, every supplier specification, every verification activity
+inherits from those requirements, and a number set carelessly at this stage is
+expensive to unset three design cycles later.
+
+Deriving a requirement, as opposed to copying one forward, means being able to show
+where it comes from. That is an analysis problem, and it is where GBSD turned into
+the formative experience of his engineering.
+
+## When the tool does not exist, build the tool
+
+The analysis the derivation needed was not available in a form he could rely on, so
+he wrote it. Across the design and analysis cycles, delivered as part of customer
+packages and requirement maturation:
+
+- A **sensor dynamics model in C++**, to characterize instrument behavior directly
+  rather than through a vendor's abstraction.
+- A **gravity anomaly analysis in MATLAB**, because a real gravity field is not the
+  textbook one and inertial navigation notices the difference.
+- A **processor throughput analysis in MATLAB**, the question of whether the compute
+  budget can carry the algorithm at all.
+- A **latency analysis**, tracing where time is actually spent.
+
+Four instruments, each built because the commercial or inherited option was
+insufficient or opaque. This is the habit that later produces open-source 6-DOF
+simulators and published analysis tooling: an unwillingness to accept a number he
+cannot derive.
+
+He also worked the physical side. Across structures, VS&A, and avionics, through a
+full sled-test design process, he collaborated on a sensor fixture that was used in a
+successful sled-test run — the moment the modeled instrument becomes an instrument
+bolted to something moving very fast.
+
+## Recognized outside the program
+
+Separately, working with a colleague, he co-developed a web-parsing tool for the
+Defense Logistics Agency parts database — an interface that made a slow, unfriendly
+public data source fast to query. Boeing categorized it as Company intellectual
+property, and in August 2018 the two of them presented it to the Boeing Technical
+Fellow Association.
+
+That is three months into his career. The pattern was set immediately: find the place
+where engineers are losing time to a bad instrument, build a better one, and be able
+to explain it to the most technical audience in the company.

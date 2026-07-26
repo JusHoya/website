@@ -1,0 +1,40 @@
+---
+/**
+ * Outbound marker for an entry that was published somewhere else first.
+ * The entry still has a page here; this states where it originally ran.
+ */
+interface Props {
+  href: string;
+  /** Publisher name, e.g. "LinkedIn". */
+  label: string;
+  prefix?: string;
+  /** Distinguishes otherwise-identical links on an index page. */
+  ariaLabel?: string;
+  class?: string;
+}
+
+const {
+  href,
+  label,
+  prefix = 'Published on',
+  ariaLabel,
+  class: className = '',
+} = Astro.props;
+---
+
+<a
+  href={href}
+  target="_blank"
+  rel="noopener"
+  aria-label={ariaLabel}
+  class:list={[
+    'relative z-10 inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-[0.65rem] tracking-[0.1em] text-[var(--color-ink-mute)] uppercase transition-colors hover:text-[var(--color-violet-glow)]',
+    className,
+  ]}
+>
+  <span
+    class="inline-block size-1.5 shrink-0 rounded-full bg-[var(--color-violet)]"
+    aria-hidden="true"></span>
+  {prefix}{' '}{label}
+  <span aria-hidden="true" class="text-[var(--color-ink-faint)]">↗</span>
+</a>

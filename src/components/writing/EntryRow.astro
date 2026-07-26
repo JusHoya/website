@@ -1,0 +1,66 @@
+---
+/**
+ * One row of the reverse-chronological index: date, kind, title, summary,
+ * topics, and — where the piece ran somewhere else first — an outbound marker.
+ * The title is the only link, so the summary stays selectable text.
+ */
+import KindTag from '@/components/writing/KindTag.astro';
+import TopicList from '@/components/writing/TopicList.astro';
+import SourceLink from '@/components/writing/SourceLink.astro';
+import { url } from '@/lib/url';
+
+interface Props {
+  id: string;
+  title: string;
+  kind: 'whitepaper' | 'essay' | 'brief';
+  summary: string;
+  topics: string[];
+  dateISO: string;
+  dateLabel: string;
+  external?: { href: string; label: string } | null;
+}
+
+const { id, title, kind, summary, topics, dateISO, dateLabel, external = null } = Astro.props;
+---
+
+<li
+  class="group grid gap-x-8 gap-y-4 border-b border-[var(--color-rule)] py-8 transition-colors duration-500 last:border-b-0 hover:border-[var(--color-rule-bright)] sm:grid-cols-[9rem_1fr] md:py-9"
+>
+  <div class="flex flex-row flex-wrap items-center gap-3 sm:flex-col sm:items-start sm:gap-3 sm:pt-1.5">
+    <time
+      datetime={dateISO}
+      class="font-[family-name:var(--font-mono)] text-[0.7rem] tracking-[0.12em] text-[var(--color-ink-mute)]"
+    >
+      {dateLabel}
+    </time>
+    <KindTag kind={kind} />
+  </div>
+
+  <div>
+    <h4 class="text-[1.2rem] leading-[1.25] tracking-[-0.01em] sm:text-[1.35rem]">
+      <a
+        href={url(`/writing/${id}`)}
+        class="transition-colors duration-300 group-hover:text-[var(--color-violet-glow)]"
+      >
+        {title}
+      </a>
+    </h4>
+
+    <p class="mt-3 max-w-[64ch] text-[0.95rem] leading-[1.75] text-[var(--color-ink-mute)]">
+      {summary}
+    </p>
+
+    <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <TopicList topics={topics} max={4} label={`Topics in ${title}`} />
+      {
+        external && (
+          <SourceLink
+            href={external.href}
+            label={external.label}
+            ariaLabel={`${title} — published on ${external.label}, opens in a new tab`}
+          />
+        )
+      }
+    </div>
+  </div>
+</li>

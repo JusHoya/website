@@ -1,0 +1,56 @@
+---
+/* ===========================================================================
+   HOME
+   ---------------------------------------------------------------------------
+   Hero → positioning → record → selected work → capability model → writing →
+   close. The hero owns the top of the page, so the layout renders flush and
+   the transparent nav sits over the scene.
+   =========================================================================== */
+
+import { getCollection } from 'astro:content';
+
+import Base from '@/layouts/Base.astro';
+import OrbitalHero from '@/components/OrbitalHero.astro';
+import Positioning from '@/components/home/Positioning.astro';
+import HeadlineStats from '@/components/home/HeadlineStats.astro';
+import SelectedWork from '@/components/home/SelectedWork.astro';
+import CapabilityModel from '@/components/home/CapabilityModel.astro';
+import WritingTeaser from '@/components/home/WritingTeaser.astro';
+import ClosingCta from '@/components/home/ClosingCta.astro';
+
+const allWork = await getCollection('work', ({ data }) => !data.draft);
+
+/* The home page lays out exactly one lead entry plus four secondary ones, so
+   the featured set must be exactly HOME_SLOTS. Anything beyond it would be
+   dropped silently — which is how SLS/EMAS, the strongest single credibility
+   item on the site, once fell off the bottom of a slice(). Overflow is a build
+   error rather than an invisible omission. */
+const HOME_SLOTS = 5;
+
+const featuredWork = allWork
+  .filter((entry) => entry.data.featured)
+  .sort((a, b) => a.data.order - b.data.order);
+
+if (featuredWork.length !== HOME_SLOTS) {
+  throw new Error(
+    `Home page has ${HOME_SLOTS} slots but ${featuredWork.length} work entries are featured ` +
+      `(${featuredWork.map((e) => e.id).join(', ')}). ` +
+      `Adjust 'featured' in src/content/work/, or change HOME_SLOTS and the layout together.`,
+  );
+}
+
+const featuredWriting = (await getCollection('writing', ({ data }) => !data.draft))
+  .filter((entry) => entry.data.featured)
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
+  .slice(0, 3);
+---
+
+<Base flush>
+  <OrbitalHero />
+  <Positioning />
+  <HeadlineStats />
+  <SelectedWork entries={featuredWork} total={allWork.length} />
+  <CapabilityModel />
+  <WritingTeaser entries={featuredWriting} />
+  <ClosingCta />
+</Base>

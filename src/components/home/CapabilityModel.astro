@@ -1,0 +1,215 @@
+---
+/* ===========================================================================
+   CAPABILITY MODEL
+   ---------------------------------------------------------------------------
+   Six domains, rule-separated, each carrying an honest depth label and a
+   five-segment weight meter. The labels are deliberately not uniform — two
+   read "Practitioner" and one reads "Active research" — and the calibration is
+   presented as the feature it is.
+   =========================================================================== */
+
+import { capabilities } from '@/data/site';
+
+const rows = capabilities.map((c, i) => ({
+  ...c,
+  index: String(i + 1).padStart(2, '0'),
+  meter: [1, 2, 3, 4, 5].map((seg) => seg <= c.weight),
+  delay: `${i * 60}ms`,
+}));
+---
+
+<section id="capabilities" class="section relative isolate" aria-labelledby="capabilities-title">
+  <div class="grid-field mask-fade-edges pointer-events-none absolute inset-0 -z-10 opacity-[0.4]">
+  </div>
+
+  <div class="shell">
+    <div class="grid gap-x-12 gap-y-8 md:grid-cols-12">
+      <div class="md:col-span-4">
+        <p class="eyebrow" data-reveal>Capability model</p>
+        <h2 id="capabilities-title" class="head-title" data-reveal style="--reveal-delay: 60ms">
+          Six domains, six different depths.
+        </h2>
+      </div>
+      <p class="intro md:col-span-8" data-reveal style="--reveal-delay: 120ms">
+        The depth labels are not uniform, and that is the point. Two domains are expert. One is
+        graduate-level and ends at a thesis. Two are practitioner — real shipped systems, not a
+        decade of scar tissue. One is open research with no result yet. A capability map where
+        every line says "expert" tells a reader nothing; this one tells you exactly where to
+        push.
+      </p>
+    </div>
+
+    <hr class="rule mt-12" />
+
+    <ul class="rows">
+      {
+        rows.map((row) => (
+          <li class="row" data-reveal style={`--reveal-delay: ${row.delay}`}>
+            <div class="row-head">
+              <p class="row-index tnum">{row.index}</p>
+              <h3 class="row-domain" data-weight={row.weight}>
+                {row.domain}
+              </h3>
+              <p class="row-depth" data-depth={row.depth}>
+                {row.depth}
+              </p>
+              <p class="meter" role="img" aria-label={`Depth ${row.weight} of 5`}>
+                {row.meter.map((on) => (
+                  <span class:list={['seg', on && 'seg-on']} />
+                ))}
+              </p>
+            </div>
+
+            <div class="row-body">
+              <p class="row-text">{row.body}</p>
+              <ul class="tags">
+                {row.tags.map((t) => (
+                  <li class="tag">{t}</li>
+                ))}
+              </ul>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .head-title {
+    margin-top: 1.5rem;
+    font-size: clamp(1.375rem, 1.1rem + 1.1vw, 1.875rem);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  .intro {
+    font-size: 1.0625rem;
+    line-height: 1.75;
+    color: var(--color-ink-dim);
+    max-width: 44rem;
+  }
+
+  .rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .row {
+    display: grid;
+    gap: 1.5rem 3rem;
+    padding-block: clamp(2rem, 3.5vw, 2.75rem);
+    border-bottom: 1px solid var(--color-rule);
+  }
+  .row:last-child {
+    border-bottom: 0;
+  }
+
+  @media (min-width: 900px) {
+    .row {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    }
+  }
+
+  .row-head {
+    min-width: 0;
+  }
+
+  .row-index {
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: 0.14em;
+    color: var(--color-violet);
+  }
+
+  .row-domain {
+    margin-top: 0.75rem;
+    font-size: 1.25rem;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+  /* Subtle weight cue: the deeper the domain, the heavier the line. */
+  .row-domain[data-weight='5'] {
+    font-size: 1.5rem;
+  }
+  .row-domain[data-weight='4'] {
+    font-size: 1.3125rem;
+  }
+  .row-domain[data-weight='3'] {
+    font-size: 1.1875rem;
+    color: var(--color-ink-dim);
+  }
+
+  .row-depth {
+    margin-top: 0.875rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-ink-mute);
+  }
+  .row-depth[data-depth='Expert'] {
+    color: var(--color-violet-glow);
+  }
+  .row-depth[data-depth='Graduate / thesis'] {
+    color: var(--color-cyan);
+  }
+  .row-depth[data-depth='Active research'] {
+    color: var(--color-ink-mute);
+  }
+
+  .meter {
+    display: flex;
+    gap: 4px;
+    margin-top: 0.75rem;
+  }
+
+  .seg {
+    width: 22px;
+    height: 3px;
+    border-radius: 1px;
+    background: var(--color-rule);
+  }
+  .seg-on {
+    background: var(--color-violet);
+  }
+  .row-domain[data-weight='3'] ~ .meter .seg-on {
+    background: var(--color-violet-deep);
+  }
+
+  .row-body {
+    min-width: 0;
+  }
+
+  .row-text {
+    font-size: 0.9375rem;
+    line-height: 1.75;
+    color: var(--color-ink-dim);
+    max-width: 42rem;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+    list-style: none;
+    padding: 0;
+  }
+
+  .tag {
+    padding: 0.3125rem 0.625rem;
+    border: 1px solid var(--color-rule);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    line-height: 1.2;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-ink-mute);
+    background: color-mix(in oklab, var(--color-panel) 45%, transparent);
+  }
+</style>

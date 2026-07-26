@@ -1,0 +1,180 @@
+---
+title: 'star_reacher'
+tagline: 'A deterministic 6-DOF space-mission simulator where every physical model is derived, cited, and validated'
+kind: 'instrument'
+role: 'Author, architect, and maintainer'
+period: 'Jul 2026 — present'
+year: 2026
+status: 'Active'
+summary: >-
+  A small C++17/Eigen compute core behind a Python analysis frontend that
+  propagates launch vehicles, satellites, and lunar and Mars missions in six
+  degrees of freedom. Same inputs, same binary, bit-identical logs — gated in CI
+  by SHA-256 with no tolerance. Built as a research instrument for mission
+  analysis, GN&C algorithm development, and AI navigation research, with the
+  stepping API and sensor emulation present from the first commit.
+domains:
+  - 'Astrodynamics'
+  - 'Guidance, Navigation & Control'
+  - 'Modeling & simulation'
+  - 'Reproducible computing'
+stack:
+  - 'C++17'
+  - 'Eigen'
+  - 'pybind11'
+  - 'Python 3.11+'
+  - 'CMake / scikit-build-core'
+  - 'ONNX Runtime'
+  - 'Gymnasium'
+metrics:
+  - value: '0.0'
+    label: 'Cross-platform divergence'
+    note: 'Measured max pairwise relative difference across four CI legs — Linux x86-64, Linux ARM64, macOS arm64, Windows x64'
+  - value: '0.015 m'
+    label: '7-day LEO position RMS'
+    note: 'Against frozen GMAT truth; 3.38 m against frozen Orekit truth with drag'
+  - value: '256/256'
+    label: 'Reproducible sweep runs'
+    note: '8-worker Latin-hypercube Monte Carlo; any entry re-runs to its logged SHA-256'
+  - value: '29'
+    label: 'Verification checks, all passing'
+    note: 'Full star verify suite in about 9 s on an x86-64 development host'
+repo: 'https://github.com/JusHoya/star_reacher'
+featured: true
+order: 1
+provenance: 'public-repo'
+draft: false
+---
+
+Research-grade six-degree-of-freedom astrodynamics tooling arrives in two
+shapes. One is the heavyweight flight-analysis suite: accurate, expensive, and
+difficult or impossible to audit from the outside. The other is the game-grade
+simulator: approachable, fast, and willing to trade physical rigor for it.
+Neither gives you a small, fully scrutinized, bit-reproducible core with
+machine-learning navigation hooks designed in from the first commit.
+
+star_reacher is built to be exactly that. It propagates launch vehicles,
+satellites, and lunar and Mars missions in six degrees of freedom. Every logged
+quantity traces to a model carrying a first-principles derivation, explicit
+domain-of-validity bounds, and committed validation evidence — golden vectors,
+analytic benchmarks, and cross-tool comparison against GMAT with Orekit as a
+tie-breaker. It is a research instrument for mission analysis, GN&C algorithm
+development, and world-model and AI spacecraft-navigation research. It is not a
+game and not an operational flight tool, and the repository says so on the first
+screen.
+
+## Determinism as a design constraint, not a nice-to-have
+
+The governing commitment is that the same inputs on the same binary produce
+bit-identical outputs, CI-gated by SHA-256 with no tolerance at all. That single
+rule reorganizes the entire architecture.
+
+Everything inside the deterministic time loop is C++17. Everything before `t0`
+or after `tf` is Python. The core never parses text, never touches the network,
+and never reads the clock; Python validates and canonicalizes the TOML
+configuration, hashes it, and passes a typed struct across a pybind11 boundary.
+The core writes a self-describing binary log — SRLOG — whose header embeds the
+resolved-configuration SHA-256, the binary's git hash, and the master seed, so
+every output file is bound to the exact configuration that produced it. The log
+holds no wall-clock and no host data, which is what makes two runs
+byte-comparable in the first place.
+
+Cross-platform divergence gets the same treatment: bounded at 1e-9 relative on
+reference missions, measured, and published rather than assumed.
+
+## Four commands from a clean machine
+
+Onboarding is verification-first. The documented first command is not a
+tutorial; it is the acceptance suite.
+
+```text
+pip install .                        # build the native core, install the star CLI
+star verify --quick                  # acceptance smoke tier; ends "VERIFY: PASS"
+star run missions/twobody_leo.toml   # propagate the reference mission
+star view out/twobody-leo/run.srlog  # write a self-contained HTML 3D viewer
+```
+
+The fourth command writes a single HTML file that makes zero network requests
+and replays the trajectory in any browser, offline, from the log alone.
+
+Reading a log needs only NumPy. The reader is pure Python and works without the
+compiled core, so an analysis machine never needs a compiler:
+
+```python
+from star_reacher import load
+
+run = load("out/twobody-leo/run.srlog")
+run.header["config_sha256"]     # the exact configuration that produced this file
+r = run.groups["truth"]["r_m"]  # (N, 3) float64, GCRF position
+t = run.groups["truth"]["t_s"]  # (N,) float64, strictly increasing
+run.events                      # structured array of (t_s, code, detail)
+```
+
+Minimality is enforced rather than intended. CI checks that the installed
+runtime dependency set exactly equals an allow-list — NumPy, Matplotlib,
+jplephem, plus declared extras — and that each platform wheel stays inside a
+20 MB budget. A bespoke binary log instead of HDF5, a self-contained HTML viewer
+instead of a native application, trimmed ephemerides instead of a SPICE link.
+
+## What has actually been measured
+
+Eight phases, each independently shippable and each gated on red-team-checkable
+exit criteria drawn from 32 functional requirements and 19 keyed decisions. The
+numbers that carry weight:
+
+- **Bit-portability.** Maximum pairwise relative divergence of exactly 0.0 for
+  the reference two-body propagation across Linux x86-64 (GCC), Linux ARM64
+  (GCC), macOS arm64 (Apple Clang), and Windows x64 (MSVC). That is not a broken
+  comparison. It follows from strict floating-point flags with FMA contraction
+  off, a single-threaded loop with fixed evaluation order, and an arithmetic path
+  containing only the five correctly-rounded IEEE-754 operations. The 1e-9
+  tolerance was kept anyway, to budget for the transcendental-bearing force and
+  frame models of later phases.
+- **Math kernel and environment.** Frame-conversion matrix elements at 5.2e-18
+  against a 1e-11 gate; apsis event detection at 3.4e-4 µs against a 1 µs gate;
+  harmonic gravity acceleration within 2.7e-15 of a live-reproduced pyshtools
+  synthesis; 7-day LEO position RMS of 0.015 m against frozen GMAT truth and
+  3.38 m against frozen Orekit truth with drag.
+- **Cross-tool campaign.** Four of five frozen-GMAT cases measured and recorded,
+  each inside its gate: Molniya 0.16 m, lunar orbiter 7.2 m, Mars orbiter 79.5 m,
+  Earth–Mars cruise arrival 0.95 km.
+- **Batch and learned control.** A 256-run, 8-worker Latin-hypercube sweep
+  finishes 256/256, per-run seed SplitMix64(master, index), with a manifest that
+  lets any single entry be re-run to its logged SHA-256. An ONNX multilayer
+  perceptron fitted outside the project flew as an in-the-loop attitude
+  controller for a full 601-cycle run: its logged torque matched an independent
+  onnxruntime inference of the committed model to exactly 0.0, and differed from
+  the built-in analytic PD law by about 4.37e-4 N·m. Both halves are the proof.
+  Matching rules out a different controller; differing rules out a silent
+  fallback to the baseline it was meant to replace.
+
+## What is not proven
+
+This is the part the repository publishes about itself. It stays here unchanged.
+
+Phase 6 delivered the sensor suite, the GN&C plugin interface, the stepping API,
+and a reference error-state EKF, and all ten of its exit criteria were measured.
+An internal evidence audit then found the gates behind criteria 1, 2, 3, 7, and 9
+weaker than their wording implied. Thirteen distinct acceptance gates were
+passing while structurally blind to the thing they existed to check: a
+geodetic-altitude fixture on an equatorial orbit, where geodetic altitude
+degenerates exactly and a sphere-for-ellipsoid swap changes nothing; an attitude
+gate holding the quaternion scalar at zero, where the term distinguishing a
+transposed rotation matrix vanishes identically; a bit-identity gate declaring a
+zero-noise instrument, so every stochastic draw was multiplied by zero and a
+randomized seed still matched. Only one of the thirteen was a logic error. None
+was found by a test failing. `star verify` now wires only the criteria whose
+gates were demonstrated able to fail; the rest are carried as named remediation
+items in the requirements document.
+
+Several clauses depend on hardware or software that is not on hand — a Raspberry
+Pi 5, a MATLAB license. They are not waived and not quietly substituted with
+proxy numbers. Each ships fully prepared as a one-command procedure with pinned
+inputs and bit-exact expected values, recorded inline beside its criterion and
+listed on one dated pre-release register that closes item by item. An ARM64 CI
+leg gates them in the interim and is labelled a documented proxy every time it is
+cited. An x86-64 number is not a Pi 5 number, and it does not discharge the
+clause.
+
+Version 0.8.0 is prepared. The tag has not been pushed, because three clauses
+still gate it.

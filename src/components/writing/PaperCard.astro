@@ -1,0 +1,111 @@
+---
+/**
+ * A featured whitepaper. These are the long independent arguments and they get
+ * the weight to say so — full panel, display-scale title, corner registration
+ * marks. The title carries a stretched link so the whole card is the target.
+ */
+import KindTag from '@/components/writing/KindTag.astro';
+import TopicList from '@/components/writing/TopicList.astro';
+import SourceLink from '@/components/writing/SourceLink.astro';
+import { url } from '@/lib/url';
+
+interface Props {
+  id: string;
+  title: string;
+  kind: 'whitepaper' | 'essay' | 'brief';
+  summary: string;
+  topics: string[];
+  dateISO: string;
+  dateLabel: string;
+  /** 1-based position in the featured set. */
+  index: number;
+  total: number;
+  external?: { href: string; label: string } | null;
+  revealDelay?: number;
+}
+
+const {
+  id,
+  title,
+  kind,
+  summary,
+  topics,
+  dateISO,
+  dateLabel,
+  index,
+  total,
+  external = null,
+  revealDelay = 0,
+} = Astro.props;
+
+const counter = `${String(index).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+const href = url(`/writing/${id}`);
+---
+
+<article
+  class="panel panel-hover group relative flex h-full flex-col p-7 sm:p-9 md:p-10"
+  data-ticks
+  data-reveal
+  style={`--reveal-delay: ${revealDelay}ms`}
+>
+  <span
+    class="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,var(--color-violet),var(--color-violet-glow)_35%,transparent)]"
+    aria-hidden="true"></span>
+  <span
+    class="grid-field pointer-events-none absolute inset-0 opacity-[0.35]"
+    aria-hidden="true"></span>
+
+  <div class="relative flex items-center justify-between gap-4">
+    <span
+      class="font-[family-name:var(--font-mono)] text-[0.65rem] tracking-[0.16em] text-[var(--color-ink-faint)] uppercase"
+    >
+      Paper {counter}
+    </span>
+    <KindTag kind={kind} />
+  </div>
+
+  <h3
+    class="relative mt-7 text-[1.6rem] leading-[1.08] tracking-[-0.02em] text-[var(--color-ink)] sm:text-[1.9rem] md:mt-9 md:text-[2.15rem]"
+  >
+    <a
+      href={href}
+      class="transition-colors duration-300 after:absolute after:inset-0 after:content-[''] group-hover:text-[var(--color-violet-glow)]"
+    >
+      {title}
+    </a>
+  </h3>
+
+  <time
+    datetime={dateISO}
+    class="relative mt-5 block font-[family-name:var(--font-mono)] text-[0.7rem] tracking-[0.14em] text-[var(--color-ink-mute)] uppercase"
+  >
+    {dateLabel}
+  </time>
+
+  <p class="relative mt-5 max-w-[52ch] text-[0.975rem] leading-[1.75] text-[var(--color-ink-dim)]">
+    {summary}
+  </p>
+
+  <div class="relative mt-auto pt-8">
+    <TopicList topics={topics} label={`Topics in ${title}`} />
+    <hr class="my-6 h-px border-0 bg-[var(--color-rule)]" />
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <span
+        aria-hidden="true"
+        class="inline-flex items-center gap-2 font-[family-name:var(--font-mono)] text-[0.7rem] tracking-[0.14em] text-[var(--color-violet-glow)] uppercase"
+      >
+        Read the paper
+        <span class="transition-transform duration-300 group-hover:translate-x-1">→</span>
+      </span>
+      {
+        external && (
+          <SourceLink
+            href={external.href}
+            label={external.label}
+            ariaLabel={`${title} — published on ${external.label}, opens in a new tab`}
+          />
+        )
+      }
+    </div>
+  </div>
+</article>

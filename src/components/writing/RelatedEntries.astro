@@ -1,0 +1,58 @@
+---
+/**
+ * Pieces that share a topic with the one just read. Ranked by how many topics
+ * they share, then by date. Computed at build time in getStaticPaths.
+ */
+import { url } from '@/lib/url';
+
+interface Ref {
+  id: string;
+  title: string;
+  kind: 'whitepaper' | 'essay' | 'brief';
+  dateISO: string;
+  dateLabel: string;
+  /** The strongest topic in common. */
+  shared: string;
+}
+
+interface Props {
+  items: Ref[];
+  headingId?: string;
+}
+
+const { items, headingId = 'related-writing' } = Astro.props;
+---
+
+{
+  items.length > 0 && (
+    <section aria-labelledby={headingId}>
+      <h2 id={headingId} class="eyebrow">
+        Related
+      </h2>
+
+      <ul class="mt-8 grid gap-px overflow-hidden rounded-xl border border-[var(--color-rule)] bg-[var(--color-rule)] sm:grid-cols-3">
+        {items.map((item) => (
+          <li class="bg-[var(--color-hull)]">
+            <a
+              href={url(`/writing/${item.id}`)}
+              class="group flex h-full flex-col gap-4 p-6 transition-colors duration-500 hover:bg-[var(--color-panel)]"
+            >
+              <span class="font-[family-name:var(--font-mono)] text-[0.65rem] tracking-[0.12em] text-[var(--color-violet-glow)] uppercase">
+                {item.shared}
+              </span>
+              <span class="text-[1rem] leading-snug font-semibold text-[var(--color-ink)] transition-colors duration-300 group-hover:text-[var(--color-violet-glow)]">
+                {item.title}
+              </span>
+              <time
+                datetime={item.dateISO}
+                class="mt-auto pt-2 font-[family-name:var(--font-mono)] text-[0.7rem] tracking-[0.12em] text-[var(--color-ink-mute)]"
+              >
+                {item.dateLabel}
+              </time>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

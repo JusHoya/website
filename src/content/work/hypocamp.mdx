@@ -1,0 +1,149 @@
+---
+title: 'hypoCamp'
+tagline: 'Agent memory should be a wiki, not a chat log'
+kind: 'instrument'
+org: 'Independent'
+role: 'Architect and maintainer'
+period: '2026'
+year: 2026
+status: 'Shipped'
+summary: 'A local-first, git-versioned Markdown knowledge base that gives an agent a durable, cited memory instead of a transcript. Immutable sources are distilled into atomic cross-linked pages, retrieval is index-first with deliberately no vector database, and six numbered safety rules are backed by deterministic hooks and validators rather than by prose. Phases 0 through 4 are shipped; Phase 5 is trigger-gated and its trigger is measured not met.'
+domains:
+  - 'Agent memory architecture'
+  - 'Knowledge systems'
+  - 'AI-native engineering practice'
+stack:
+  - 'Markdown + YAML frontmatter'
+  - 'Git'
+  - 'Python standard library'
+  - 'Claude Code'
+  - 'Obsidian'
+  - 'POSIX sh'
+metrics:
+  - value: '6'
+    label: 'Non-overridable safety rules'
+    note: 'SAFE-1 through SAFE-6, hook- or validator-backed'
+  - value: '10'
+    label: 'Lint categories'
+    note: 'Deterministic standard-library validator, no third-party deps'
+  - value: '0'
+    label: 'Vector databases'
+    note: 'Index-first, grep-second; embeddings deliberately not built'
+  - value: '0–4'
+    label: 'Phases shipped'
+    note: 'Phase 5 trigger-gated; trigger measured not met'
+featured: false
+order: 4
+provenance: 'personal'
+draft: false
+---
+
+## The failure it is built against
+
+Lessons earned on one project evaporate when the project closes. A debugging
+pattern, an architecture decision, a tool gotcha, a convention about how someone
+prefers to work — all of it lives in a chat log that is append-only and
+un-navigable, where the only retrieval mechanism is scrolling. Every new project
+restarts the agent from zero.
+
+The naive fix is a "second brain" folder, and the naive fix has documented
+failure modes. Context bloat, as the always-on layer creeps past its budget.
+Memory rot, when linting is skipped. Agents that fabricate cross-links, smooth
+away the specifics of an insight, or wipe files with a unilateral git operation.
+Drift and model collapse from repeated rewrites. And over-engineering: reaching
+for a vector or graph database before anything simpler has been shown to fail.
+
+hypoCamp is engineered against that list specifically, with structural
+countermeasures rather than intentions.
+
+## The LLM-Wiki model
+
+The backbone is a strict discipline: immutable sources are distilled into an
+interlinked wiki of cited pages. The value is in the constraints, not in any
+single page.
+
+Original documents land in `raw/` and are never edited. The entire wiki is a
+derivation of them and can be regenerated from them. Each source is synthesized
+into roughly ten to fifteen atomic, single-topic pages, each citing that source
+for every non-obvious claim. Pages interlink, so knowledge navigates like a graph
+instead of accumulating like a pile, and deduplicates instead of scrolling away.
+Every agent-written page carries validated YAML frontmatter under a ten-field
+contract, so the corpus stays lintable and machine-navigable rather than becoming
+prose nobody can check.
+
+Three layers, with fixed owners. `raw/` is human-owned ground truth. `wiki/` is
+the agent's synthesis and the only place it writes freely. `CLAUDE.md` — an
+always-on constitution of roughly 85 lines — is the schema that turns a generic
+agent into a disciplined wiki maintainer, and changes only by explicit human
+action. A human reads the same files in Obsidian that the agent reads through
+grep. Neither needs a translation layer.
+
+## No vector database, on purpose
+
+Retrieval walks a fixed ladder, cheapest rung first: scan a human-readable
+`index.md` catalog, then `ripgrep` over `wiki/` and `raw/`, and only then
+embeddings — a rung that is deliberately not built.
+
+This is the most easily criticized decision in the project and the best
+documented one. Plain Markdown under git is diffable, greppable, auditable, and
+dependency-free, and it cannot drift out of sync with an external embedding
+store. A hybrid retrieval layer is a real Phase 5 option, gated on a measurement:
+it gets built if and when index-and-grep is *measured* to fail at scale. The
+current measurement is recorded — `index.md` runs around 1,800 tokens, well
+inside the context budget — and the roadmap says so in the same place it says the
+phase is deferred. The trigger is not met. Nothing was added.
+
+## Enforcement over aspiration
+
+The theme of the project is that a rule which must always hold cannot be written
+as prose and left there.
+
+The constitution codifies six numbered safety rules. Immutable ground truth:
+agents never modify, overwrite, or delete existing files under `raw/`.
+Write-scoping: agent writes are confined to `wiki/`, plus appends to `log.md` and
+updates to `index.md`. No fabrication: every asserted fact cites a source or
+carries a low-confidence tag, and an invented cross-link is a lint failure.
+Additive by default, with a `do-not-rewrite` tag protecting human-authored pages.
+Git-gated, with no destructive operations and every stewardship action landing as
+an ordinary reversible commit. And sixth, the rule that governs the other five —
+any must-hold rule is backed by a validator or a hook, not by prose alone.
+
+That sixth rule exists because of a verified caveat the project refuses to paper
+over: the runtime's own documentation states that memory files are concatenated
+and that conflicts resolve arbitrarily. The widely held belief that the nearest
+memory file wins is not documented behavior. Memory, therefore, is advisory.
+Precedence is defined explicitly, and anything that must hold is made mechanical.
+
+Three enforcers ship today. A read-only standard-library validator runs ten
+categories across the catalog, log, frontmatter, and links — integrity plus
+contradictions, orphans, stale and superseded claims, and broken sources and
+wikilinks. A fail-closed pre-push git hook blocks the no-sync tier and sensitive
+markings from ever reaching a remote. Write-time hooks block agent writes to
+`raw/`, the constitution, and the rules directory, and flag uncited fact-asserting
+pages before they can land.
+
+## Operations and tiers
+
+Five operations form the stewardship lifecycle, shipped as seven slash commands
+and three subagents. Ingest brings a source in and synthesizes cited pages.
+Harvest scans a working session for four capture classes — reusable lessons, user
+preferences, architectural decisions, tool gotchas — and files them, supervised
+and secret-filtered. Recall answers index-first and grep-second, filing notable
+answers back as pages so exploration compounds. Lint runs the ten-category
+integrity check. Inherit seeds a new project's local constitution and stub from
+the brain, so the next repository starts context-aware.
+
+Pages are tier-classified so sensitive context never leaks into an agent's
+default view: public pages may auto-load, private pages surface only on explicit
+request and appear in the index by neutral pointer only, and a gitignored
+local-only tier is backed by the fail-closed pre-push hook.
+
+## Status and non-goals
+
+Phases 0 through 4 are shipped on `main`. Phase 5 is deferred, with its trigger
+measured and not met. The non-goals are as firm as the goals: single-user,
+local-first, git-synced, with no server, no web app, and no team layer. Claude
+Code is the only supported runtime today, and the cross-tool mirror file is an
+explicitly deferred, unmaintained stub rather than a quiet half-implementation.
+
+Several of the case studies on this site were assembled out of that brain.

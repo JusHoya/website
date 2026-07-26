@@ -1,0 +1,60 @@
+---
+/* One position. Marked .print-avoid-break so a role and its points never split
+   across a page boundary in the PDF. */
+interface Props {
+  title: string;
+  org: string;
+  program: string;
+  period: string;
+  points: readonly string[];
+}
+
+const { title, org, program, period, points } = Astro.props;
+---
+
+<article class="print-avoid-break">
+  <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+    <h3 class="text-[1rem] leading-snug font-semibold text-[var(--color-ink)]">{title}</h3>
+    <p
+      class="tnum shrink-0 font-[family-name:var(--font-mono)] text-[0.7rem] tracking-[0.06em] text-[var(--color-ink-mute)]"
+    >
+      {period}
+    </p>
+  </div>
+
+  <p
+    class="mt-1.5 font-[family-name:var(--font-mono)] text-[0.68rem] tracking-[0.12em] text-[var(--color-ink-faint)] uppercase"
+  >
+    {org} · {program}
+  </p>
+
+  <ul class="points mt-3 space-y-2">
+    {
+      points.map((point) => (
+        <li class="text-[0.875rem] leading-relaxed">{point}</li>
+      ))
+    }
+  </ul>
+</article>
+
+<style>
+  /* A text marker rather than a pseudo-element background: browsers omit
+     background graphics from print by default, but markers are text and survive. */
+  .points {
+    list-style: disc;
+    padding-left: 1.1rem;
+  }
+
+  .points li::marker {
+    color: var(--color-violet);
+  }
+
+  @media print {
+    .points {
+      margin-top: 0.4rem;
+    }
+    .points li + li {
+      margin-top: 0.2rem;
+    }
+  }
+</style>

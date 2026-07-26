@@ -1,0 +1,135 @@
+---
+/* Foundations — education, the thesis, the Auburn assistantship, clearance, and
+   the standing entries from the recognition list (membership and coursework,
+   which carry no year). Every fact is pulled from the data spine. */
+import { education, recognition, timeline, clearance } from '@/data/site';
+import { url } from '@/lib/url';
+
+/* The Auburn assistantship already lives in the career timeline; read it from
+   there rather than restating it. */
+const assistantship = timeline.find((entry) => entry.id === 'auburn');
+
+/* Recognition entries with no year are standing facts, not dated outcomes.
+   They belong here; the dated ones belong in the recognition section. */
+const standing = recognition.filter((item) => item.year === '—');
+
+/* The one degree carrying a thesis gets prose instead of the one-line note. */
+const isThesis = (note: string | null) => Boolean(note && note.startsWith('Thesis:'));
+---
+
+<section class="section-tight shell" id="foundations" aria-labelledby="foundations-title">
+  <header class="max-w-3xl" data-reveal>
+    <p class="eyebrow">Foundations</p>
+    <h2 id="foundations-title" class="mt-6 text-display-sm text-[var(--color-ink)]">
+      Where the fundamentals came from.
+    </h2>
+  </header>
+
+  <div class="mt-12 grid gap-x-12 gap-y-12 md:mt-16 md:grid-cols-12">
+    <!-- Degrees -->
+    <div class="md:col-span-7" data-reveal>
+      <ol class="border-t border-[var(--color-rule)]">
+        {
+          education.map((degree) => (
+            <li class="border-b border-[var(--color-rule)] py-8">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+                <h3 class="text-2xl leading-tight text-[var(--color-ink)]">{degree.school}</h3>
+                <span class="eyebrow eyebrow-plain tnum text-[var(--color-ink-faint)]">
+                  {degree.year}
+                </span>
+              </div>
+              <p class="mt-2 text-[0.9375rem] text-[var(--color-ink-dim)]">{degree.degree}</p>
+
+              {isThesis(degree.note) ? (
+                <div class="mt-6 border-l border-[var(--color-rule-bright)] pl-5">
+                  <p class="eyebrow eyebrow-plain text-[var(--color-ink-faint)]">M.S. thesis</p>
+                  <p class="mt-3 text-[0.9375rem] leading-relaxed text-[var(--color-ink-dim)]">
+                    The thesis takes on a target that no longer exists as a single object:
+                    P/2013 R3, a main-belt comet that the YORP effect spun up until the parent
+                    body came apart into thirteen fragments across roughly five months in 2013
+                    and 2014. It models the disruption, propagates the fragment field with an
+                    N-body integrator under controlled error, and designs a Lambert transfer to
+                    reach what is left, carried through Δv and mass.
+                  </p>
+                  <p class="mt-4">
+                    <a
+                      href={url('/writing/rediscovering-p2013-r3')}
+                      class="link-underline inline-flex items-center gap-2 text-sm text-[var(--color-ink)]"
+                    >
+                      Read the thesis write-up
+                      <span aria-hidden="true" class="text-[var(--color-ink-faint)]">
+                        →
+                      </span>
+                    </a>
+                  </p>
+                </div>
+              ) : (
+                degree.note && (
+                  <p class="mt-3 text-[0.9375rem] leading-relaxed text-[var(--color-ink-dim)]">
+                    {degree.note}
+                  </p>
+                )
+              )}
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+
+    <!-- Standing record -->
+    <div class="md:col-span-4 md:col-start-9" data-reveal style="--reveal-delay: 120ms">
+      <div class="panel p-6 md:p-7" data-ticks>
+        <p class="eyebrow">On the record</p>
+
+        <dl class="mt-6 divide-y divide-[var(--color-rule)]">
+          <div class="py-4 first:pt-0">
+            <dt class="eyebrow eyebrow-plain !text-[0.625rem] text-[var(--color-ink-faint)]">
+              Clearance
+            </dt>
+            <dd class="mt-1.5 text-[0.9375rem] text-[var(--color-ink)]">{clearance}</dd>
+          </div>
+
+          {
+            assistantship && (
+              <div class="py-4">
+                <dt class="eyebrow eyebrow-plain !text-[0.625rem] text-[var(--color-ink-faint)]">
+                  Teaching
+                </dt>
+                <dd class="mt-1.5 text-[0.9375rem] leading-snug text-[var(--color-ink)]">
+                  {assistantship.title}, {assistantship.org}
+                </dd>
+                <dd class="tnum mt-1 font-[family-name:var(--font-mono)] text-[0.6875rem] tracking-[0.1em] text-[var(--color-ink-mute)] uppercase">
+                  {assistantship.period}
+                </dd>
+              </div>
+            )
+          }
+        </dl>
+
+        <hr class="rule my-6" />
+
+        <ul class="space-y-3.5">
+          {
+            standing.map((item) => (
+              <li class="relative pl-6 text-[0.875rem] leading-relaxed text-[var(--color-ink-dim)]">
+                <span class="tick" aria-hidden="true" />
+                {item.text}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .tick {
+    position: absolute;
+    top: 0.72em;
+    left: 0;
+    width: 0.75rem;
+    height: 1px;
+    background: var(--color-rule-bright);
+  }
+</style>

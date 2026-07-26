@@ -1,0 +1,153 @@
+---
+title: 'Intel Dashboard'
+tagline: 'A real-time intelligence terminal built around distrust of its own inputs'
+kind: 'instrument'
+org: 'Independent'
+role: 'Architect and developer'
+period: '2026 — Present'
+year: 2026
+status: 'Active'
+summary: 'A browser-based terminal that fuses real-time geospatial, geopolitical, and financial data into one interface and maps geopolitical signals onto positions across crypto, equities, futures, and prediction markets. The distinguishing engineering is not the visualization: every external feed is schema-validated at the boundary, and every predictive signal must survive walk-forward backtesting on held-out history before it is trusted. Several sprints remain open, including the full automated test suite it specifies for itself.'
+domains:
+  - 'Real-time data systems'
+  - 'Geospatial visualization'
+  - 'Predictive signal validation'
+stack:
+  - 'React 18 + TypeScript'
+  - 'CesiumJS'
+  - 'Zustand'
+  - 'TradingView Lightweight Charts'
+  - 'AG Grid'
+  - 'Node.js'
+  - 'WebSockets / SSE'
+  - 'Zod'
+  - 'Playwright'
+  - 'Vite'
+metrics:
+  - value: '6'
+    label: 'Specified test layers'
+    note: 'Unit, component, integration, feed validation, visual regression, performance'
+  - value: '200'
+    label: 'Trades before significance'
+    note: 'Minimum, per signal category'
+  - value: '90'
+    label: 'Days paper trading'
+    note: 'Minimum, before any live deployment'
+  - value: '55%'
+    label: 'Auto-pause floor'
+    note: 'Rolling 30-day accuracy; below it the category pauses itself'
+repo: 'https://github.com/JusHoya/intel_dashboard'
+featured: false
+order: 7
+provenance: 'public-repo'
+draft: false
+---
+
+## What it is
+
+A browser-based dashboard that fuses real-time geospatial, geopolitical, and
+financial data into a single terminal-grade interface — the analytical density of
+a financial terminal with the visual grammar of an intelligence workstation — and
+then translates geopolitical signals into positioning across crypto, equities,
+futures, and prediction markets.
+
+The visible surface is a CesiumJS globe with country selection, camera fly-to,
+city markers, live flight tracking from OpenSky, and satellite tracking
+propagated from CelesTrak two-line elements through SGP4. Around it sit crypto
+and equity price feeds with TradingView charts, dense AG Grid tables, GDELT and
+YouTube news panels filtered by geography, a command bar, and five saved layout
+presets in a tiling window manager. A Node.js backend acts as WebSocket relay and
+API proxy so keys stay off the client and rate limits are managed in one place.
+
+None of that is the interesting part.
+
+## The engineering problem is the inputs
+
+A dashboard that reads a dozen third-party feeds inherits a dozen third-party
+failure modes: a schema that changes without notice, a feed that silently stops
+updating, a quota that runs out mid-session, a source that returns a 200 with
+garbage inside it. A visualization that renders whatever it is handed will
+happily render nonsense with full confidence.
+
+So feed validation is its own test layer, not an afterthought inside the
+components. Every external API response is validated against an expected schema
+with Zod at the boundary. Staleness detection alerts when any feed has not
+updated within its expected interval. Rate-limit monitoring tracks quota
+consumption and degrades gracefully before the limit is hit rather than after.
+Fallback behavior is itself tested — the question "what does the UI do when this
+source goes offline" has an answer that is exercised, and each data source has a
+health check on a 60-second cadence.
+
+That layer sits inside a six-layer regime, each with numeric targets rather than
+intentions. Unit tests on transformers, signal processors, and financial
+arithmetic, targeting 90 percent coverage on business logic. Component tests that
+every panel renders and updates. Playwright integration tests driving the real
+end-to-end flow, including WebSocket reconnection after a disconnect. Feed
+validation. Screenshot-based visual regression per shader mode and layout preset.
+Performance tests with hard numbers: 60 fps with 1,000 entities rendered, initial
+load under three seconds, WebSocket message processing under 50 ms, memory under
+500 MB after an hour of operation.
+
+The layers are wired to gates rather than left as guidance. A build failure or a
+coverage drop below 85 percent blocks the merge. A Lighthouse performance score
+below 85 blocks the deploy. A data feed offline for more than five minutes pages
+on-call and forces the UI into an explicit degraded state.
+
+## A signal is a hypothesis until it survives history
+
+The signal engine is where the discipline gets sharpest, because a model that
+fits the past is trivial to produce and very easy to fool yourself with.
+
+Historical events come from the GDELT Global Knowledge Graph from 2015 onward and
+ACLED conflict data, categorized by signal type and aligned against minute-level
+price history. The engine is then run retrospectively and its outputs are traded
+in simulation — entering at the next available price, with a slippage model,
+transaction costs, confidence-scaled position sizing, and stop-loss and
+take-profit levels — so measured returns are net of frictions rather than paper
+ideals.
+
+Validation is walk-forward, not a single split: fit on 2015 through 2023,
+evaluate on 2024 and 2025, re-fit over rolling six-month windows, with an
+explicit prohibition on lookahead — a signal may use only information available
+at the event's own timestamp. Out-of-sample performance must land within 80
+percent of in-sample; a wider gap is overfitting and fails the gate. Significance
+requires at least 200 trades in a category before it is claimed at all, then a
+chi-squared test against chance, bootstrap confidence intervals on every metric,
+and a Monte Carlo drawdown distribution. The promotion thresholds are stated in
+advance: directional accuracy above 60 percent, Sharpe above 1.5, win rate above
+55 percent, maximum drawdown under 15 percent, false-positive rate under 20
+percent.
+
+Clearing those earns a forward test, not a deployment: a minimum 90-day
+paper-trading period comparing realized results against backtest expectations and
+tracking signal latency. And the gate keeps acting after deployment. A daily job
+auto-pauses a live signal category when its rolling 30-day accuracy falls below
+55 percent, and flags a category whose rolling paper Sharpe drops under 1.0. A
+pre-deploy gate protects a codebase; a live predictive component needs a gate
+that removes it from service on its own when the edge disappears.
+
+## What one sprint cost
+
+A sprint was reported complete when the dashboard contained no financial
+information at all. The root cause was named directly: the verification had not
+driven the running dashboard in a browser before claiming completion. Green tests
+had been treated as equivalent to a working feature.
+
+The correction became a standing rule for the project — exercise the real
+application and observe the behavior before a task is marked done, and treat
+skipping that step as a process violation rather than an optional extra.
+
+## Status, plainly
+
+Version 0.1.0, a draft foundation release. Scaffolding and globe, globe
+interactivity, the financial core, news and media, and signal engine v1 —
+including the backtesting framework, signal-to-asset mapping, and an in-memory
+paper-trading tracker — are complete. Performance optimization, the full
+automated test suite, and the visual-regression baselines are open. The
+intelligence shader pipeline and advanced feeds have not been started.
+
+Two honest notes follow from that. The six-layer regime described above is the
+specification and is only partly implemented; the project has not yet met its own
+bar. And nothing here claims a signal has demonstrated an edge. The framework
+that would prove or disprove one exists; the evidence does not, and it will not
+be asserted before it does.

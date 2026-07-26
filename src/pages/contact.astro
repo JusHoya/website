@@ -1,0 +1,209 @@
+---
+import Base from '@/layouts/Base.astro';
+import { engagements, site } from '@/data/site';
+import { url } from '@/lib/url';
+
+/* There is no backend and no form handler on this site, so there is no form.
+   Every path below is a real mechanism: a mailto: the browser hands to the
+   user's mail client, or an external profile. Nothing here posts anywhere. */
+function mailto(subject: string, body?: string): string {
+  const query = [`subject=${encodeURIComponent(subject)}`];
+  if (body) query.push(`body=${encodeURIComponent(body)}`);
+  return `mailto:${site.email}?${query.join('&')}`;
+}
+
+const draftTemplate = [
+  'What you are building:',
+  '',
+  'The decision in front of it:',
+  '',
+  'What makes the decision hard:',
+  '',
+  'Timeframe:',
+  '',
+].join('\n');
+
+const primaryHref = mailto('Engagement inquiry', draftTemplate);
+
+const engagementCards = engagements.map((engagement, index) => ({
+  ...engagement,
+  index: String(index + 1).padStart(2, '0'),
+  href: mailto(`Engagement — ${engagement.title}`, draftTemplate),
+}));
+
+const brief = [
+  'The system or program, and the decision you are actually trying to make.',
+  'The constraint that makes it hard — schedule, sensor budget, certification evidence, or an argument you cannot yet close.',
+  'Whether you want a review, a build, or a talk.',
+];
+
+const description = `How to start a conversation with ${site.name}: technical advisory, AI-native engineering practice, and speaking. Email reaches him directly.`;
+---
+
+<Base title="Contact" description={description}>
+  <!-- ── Opening + the direct path ─────────────────────────────────────── -->
+  <section class="section shell">
+    <div class="grid gap-12 md:grid-cols-12 md:gap-16">
+      <div class="md:col-span-7" data-reveal>
+        <p class="eyebrow">Contact</p>
+        <h1 class="mt-6 text-display text-gradient">Start with the problem.</h1>
+        <p class="measure mt-7 text-lg leading-relaxed text-[var(--color-ink-dim)]">
+          Email is the direct path and it reaches him, not an assistant. Describe the system,
+          the decision in front of it, and the constraint that makes the decision hard. One
+          paragraph is usually enough to establish whether there is real work here.
+        </p>
+        <p class="measure mt-5 leading-relaxed text-[var(--color-ink-mute)]">
+          He is not in a job search. Advisory, practice-building, and speaking are the
+          conversations worth starting here.
+        </p>
+      </div>
+
+      <div class="md:col-span-5" data-reveal style="--reveal-delay: 120ms">
+        <div class="panel p-7 md:p-8" data-ticks>
+          <p class="eyebrow eyebrow-plain text-[var(--color-ink-faint)]">Direct</p>
+
+          <a
+            href={`mailto:${site.email}`}
+            class="link-underline mt-5 block font-[family-name:var(--font-mono)] text-[0.95rem] break-all text-[var(--color-ink)]"
+          >
+            {site.email}
+          </a>
+
+          <a href={primaryHref} class="btn btn-primary mt-7 w-full justify-center">
+            Compose an email
+          </a>
+
+          <p class="mt-5 text-sm leading-relaxed text-[var(--color-ink-mute)]">
+            That button opens your own mail client with the subject set and a four-line
+            template in the body. Delete whatever does not apply — it is a prompt, not a
+            requirement.
+          </p>
+
+          <hr class="rule my-7" />
+
+          <ul class="space-y-3.5">
+            <li>
+              <a
+                href={site.linkedin}
+                rel="me noopener"
+                target="_blank"
+                class="link-underline inline-flex items-center gap-2 text-sm text-[var(--color-ink-dim)] transition-colors hover:text-[var(--color-ink)]"
+              >
+                LinkedIn — for a short message
+                <span aria-hidden="true" class="text-[var(--color-ink-faint)]">↗</span>
+              </a>
+            </li>
+            <li>
+              <a
+                href={site.github}
+                rel="me noopener"
+                target="_blank"
+                class="link-underline inline-flex items-center gap-2 text-sm text-[var(--color-ink-dim)] transition-colors hover:text-[var(--color-ink)]"
+              >
+                GitHub — the code behind the claims
+                <span aria-hidden="true" class="text-[var(--color-ink-faint)]">↗</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── The three engagements ─────────────────────────────────────────── -->
+  <section class="section-tight shell border-t border-[var(--color-rule)]">
+    <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+      <div data-reveal>
+        <p class="eyebrow">Engagements</p>
+        <h2 class="mt-5 text-[1.75rem] leading-tight tracking-tight sm:text-[2.125rem]">Three kinds of work.</h2>
+      </div>
+      <p class="max-w-md leading-relaxed text-[var(--color-ink-mute)]" data-reveal>
+        Each of these has a subject line attached. Using it means the message lands already
+        sorted, and the first reply can be about the problem instead of about scope.
+      </p>
+    </div>
+
+    <div class="mt-12 grid gap-6 md:mt-16 md:grid-cols-3">
+      {
+        engagementCards.map((card, i) => (
+          <article
+            class="panel panel-hover flex flex-col p-7 md:p-8"
+            data-ticks
+            data-reveal
+            style={`--reveal-delay: ${i * 110}ms`}
+          >
+            <p class="tnum font-[family-name:var(--font-mono)] text-[var(--text-micro)] tracking-[0.14em] text-[var(--color-violet-glow)]">
+              {card.index}
+            </p>
+
+            <h3 class="mt-6 text-2xl leading-tight tracking-[-0.01em]">{card.title}</h3>
+
+            <p class="mt-4 leading-relaxed text-[var(--color-ink-dim)]">{card.body}</p>
+
+            <a
+              href={card.href}
+              aria-label={`Email ${site.name} about ${card.title.toLowerCase()}`}
+              class="link-underline mt-8 inline-flex items-center gap-2 self-start font-[family-name:var(--font-mono)] text-[var(--text-label)] tracking-[0.08em] text-[var(--color-ink)] uppercase"
+            >
+              Write about this
+              <span aria-hidden="true" class="text-[var(--color-violet-glow)]">
+                →
+              </span>
+            </a>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- ── What to include, and what to expect back ──────────────────────── -->
+  <section class="section-tight shell border-t border-[var(--color-rule)]">
+    <div class="grid gap-12 md:grid-cols-12 md:gap-16">
+      <div class="md:col-span-6" data-reveal>
+        <p class="eyebrow">Before you write</p>
+        <h2 class="mt-5 text-[1.75rem] leading-tight tracking-tight sm:text-[2.125rem]">What makes a good first message.</h2>
+
+        <ol class="mt-9 space-y-6">
+          {
+            brief.map((item, i) => (
+              <li class="flex gap-5">
+                <span class="tnum mt-1 shrink-0 font-[family-name:var(--font-mono)] text-[var(--text-micro)] tracking-[0.14em] text-[var(--color-ink-faint)]">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <span class="leading-relaxed text-[var(--color-ink-dim)]">{item}</span>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+
+      <div class="md:col-span-6" data-reveal style="--reveal-delay: 120ms">
+        <p class="eyebrow">Response</p>
+        <h2 class="mt-5 text-[1.75rem] leading-tight tracking-tight sm:text-[2.125rem]">An honest expectation.</h2>
+
+        <div class="mt-9 space-y-5 leading-relaxed text-[var(--color-ink-dim)]">
+          <p>
+            This inbox is read personally. It is also read around a full-time engineering
+            job, so a considered reply takes days rather than hours, and a message sent
+            during a delivery week may wait for the end of it.
+          </p>
+          <p>
+            If the fit is not there you will get a short no rather than silence. If it is,
+            the next step is usually a call to establish whether the problem is what the
+            first message says it is.
+          </p>
+          <p class="text-[var(--color-ink-mute)]">
+            Anything requiring proprietary, export-controlled, or classified detail cannot be
+            discussed here or anywhere on this site. Everything published on it is drawn from
+            his own résumé or from public repositories.
+          </p>
+        </div>
+
+        <div class="mt-10 flex flex-wrap gap-3">
+          <a href={primaryHref} class="btn btn-primary">Compose an email</a>
+          <a href={url('/work')} class="btn btn-ghost">Read the work first</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>

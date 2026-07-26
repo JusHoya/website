@@ -1,0 +1,34 @@
+---
+/* ===========================================================================
+   CHIP — the small mono pill used for domains, stack entries, and provenance.
+   Three tones only, so the vocabulary stays legible at a glance:
+     domain  — what the work is about
+     stack   — what it was built with
+     source  — where the claim comes from (provenance)
+   =========================================================================== */
+
+interface Props {
+  label: string;
+  tone?: 'domain' | 'stack' | 'source';
+  class?: string;
+}
+
+const { label, tone = 'domain', class: className } = Astro.props;
+
+const tones = {
+  domain: 'border-[var(--color-rule-bright)] text-[var(--color-ink-dim)]',
+  stack: 'border-[var(--color-rule)] text-[var(--color-ink-mute)]',
+  source:
+    'border-[color-mix(in_oklab,var(--color-violet)_45%,transparent)] bg-[color-mix(in_oklab,var(--color-violet)_12%,transparent)] text-[var(--color-violet-glow)]',
+} as const;
+---
+
+<span
+  class:list={[
+    'inline-flex items-center rounded-full border px-3 py-1 font-[family-name:var(--font-mono)] text-[0.6875rem] leading-none tracking-[0.08em] whitespace-nowrap uppercase',
+    tones[tone],
+    className,
+  ]}
+>
+  {label}
+</span>

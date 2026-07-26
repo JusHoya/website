@@ -1,0 +1,185 @@
+---
+import { getCollection } from 'astro:content';
+
+import Base from '@/layouts/Base.astro';
+import PrintAction from '@/components/resume/PrintAction.astro';
+import ResumeEntry from '@/components/resume/ResumeEntry.astro';
+import ResumeHeader from '@/components/resume/ResumeHeader.astro';
+import ResumeRole from '@/components/resume/ResumeRole.astro';
+import ResumeSection from '@/components/resume/ResumeSection.astro';
+import { capabilities, education, languages, recognition, site, timeline } from '@/data/site';
+import { url } from '@/lib/url';
+
+/* Selected public work: the repositories that are both public and carry a URL,
+   in the same display order the /work index uses. Five at most — the résumé
+   points at the evidence, it does not reproduce it. */
+const publicWork = (await getCollection('work'))
+  .filter(
+    (entry) => !entry.data.draft && entry.data.provenance === 'public-repo' && !!entry.data.repo,
+  )
+  .sort((a, b) => a.data.order - b.data.order)
+  .slice(0, 5)
+  .map((entry) => {
+    const repo = entry.data.repo as string;
+    return {
+      title: entry.data.title,
+      tagline: entry.data.tagline,
+      repo,
+      /* Display the URL without its scheme; the link itself keeps the full href. */
+      label: repo.replace(/^https?:\/\//, '').replace(/\/$/, ''),
+    };
+  });
+
+const summary = [
+  'Guidance, navigation and control systems engineer at The Boeing Company since 2018, with GN&C roles delivered on GBSD, OPIR, HAWKEYE, SLS and KESTRAL.',
+  'Responsible Engineer for three GBSD avionics subsystems, named GN&C lead for a proposed missile-warning satellite constellation, and Responsible Engineer for the SLS Electro-Mechanical Actuation System — where he led the Root Cause Corrective Action after a development-test failure and secured NASA concurrence to restart testing.',
+  'Now lead GN&C systems engineer for flight-software and navigation-algorithm development on KESTRAL, including an IMU trade study presented to the company’s chief technology officer.',
+  'Outside Boeing: ten public engineering repositories, among them a deterministic 6-DOF mission simulator, and active research into formal verification as a route to certifying learned components for flight.',
+].join(' ');
+
+const description = `Structured résumé for ${site.name} — ${site.role} at ${site.org}. Experience, education, capability depth, public repositories, and recognition. Print-optimised.`;
+---
+
+<Base title="Résumé" description={description}>
+  <div id="resume-page" class="shell py-14 md:py-20">
+    <PrintAction />
+
+    <article
+      id="resume-doc"
+      class="panel mx-auto mt-10 max-w-[58rem] p-6 text-[0.9375rem] leading-relaxed sm:p-9 md:mt-12 md:p-14"
+    >
+      <ResumeHeader />
+
+      <p class="mt-7 border-t border-[var(--color-rule)] pt-7 text-[0.94rem] leading-[1.7]">
+        {summary}
+      </p>
+
+      <div class="mt-8 space-y-8 md:mt-10 md:space-y-10">
+        <ResumeSection label="Experience" id="experience">
+          {
+            timeline.map((role) => (
+              <ResumeRole
+                title={role.title}
+                org={role.org}
+                program={role.program}
+                period={role.period}
+                points={role.points}
+              />
+            ))
+          }
+        </ResumeSection>
+
+        <ResumeSection label="Education" id="education">
+          {
+            education.map((entry) => (
+              <ResumeEntry
+                title={entry.degree}
+                subtitle={entry.school}
+                meta={entry.year}
+                note={entry.note ?? undefined}
+              />
+            ))
+          }
+        </ResumeSection>
+
+        <ResumeSection label="Capabilities" id="capabilities">
+          {
+            capabilities.map((capability) => (
+              <ResumeEntry
+                title={capability.domain}
+                meta={capability.depth}
+                note={capability.tags.join(' · ')}
+              />
+            ))
+          }
+
+          <div class="print-avoid-break border-t border-[var(--color-rule)] pt-4">
+            <h3
+              class="font-[family-name:var(--font-mono)] text-[0.68rem] tracking-[0.14em] text-[var(--color-ink-mute)] uppercase"
+            >
+              Languages
+            </h3>
+            <p class="mt-1.5 text-[0.875rem] leading-relaxed">{languages.join(' · ')}</p>
+          </div>
+        </ResumeSection>
+
+        <ResumeSection label="Public work" id="public-work">
+          {
+            publicWork.map((project) => (
+              <ResumeEntry
+                title={project.title}
+                meta={project.label}
+                metaHref={project.repo}
+                note={project.tagline}
+              />
+            ))
+          }
+
+          <p class="no-print text-[0.82rem] text-[var(--color-ink-mute)]">
+            Case studies for these and for the Boeing programs are at{' '}
+            <a href={url('/work')} class="link-underline text-[var(--color-ink-dim)]">
+              /work
+            </a>.
+          </p>
+        </ResumeSection>
+
+        <ResumeSection label="Recognition" id="recognition">
+          <ul class="space-y-3">
+            {
+              recognition.map((item) => (
+                <li class="print-avoid-break grid gap-x-6 gap-y-0.5 sm:grid-cols-[4rem_1fr]">
+                  <span class="tnum font-[family-name:var(--font-mono)] text-[0.7rem] tracking-[0.06em] text-[var(--color-ink-mute)]">
+                    {item.year}
+                  </span>
+                  <span class="text-[0.875rem] leading-relaxed">{item.text}</span>
+                </li>
+              ))
+            }
+          </ul>
+        </ResumeSection>
+      </div>
+    </article>
+  </div>
+</Base>
+
+<style is:global>
+  /* ---------------------------------------------------------------------
+     PRINT — the document's own adjustments on top of the shared print rules
+     in global.css. Two jobs only:
+
+     1. Remap the ink ramp inside the résumé. The screen ramp is built for a
+        near-black ground; --color-ink is almost white and would disappear on
+        paper. Remapping the tokens on the document root is a single point of
+        control — every descendant, including child components, inherits it.
+     2. Reclaim the layout padding the screen page needs and the sheet does not.
+
+     Values are stated as rgb() rather than raw hex, and only ever as a
+     greyscale ramp; the violet accent is left intact so the PDF still reads as
+     the same identity as the site.
+     --------------------------------------------------------------------- */
+  @media print {
+    main {
+      padding-top: 0 !important;
+    }
+
+    #resume-page {
+      max-width: none !important;
+      padding: 0 !important;
+    }
+
+    #resume-doc {
+      --color-ink: rgb(9 11 16);
+      --color-ink-dim: rgb(32 36 45);
+      --color-ink-mute: rgb(84 90 102);
+      --color-ink-faint: rgb(118 124 136);
+      --color-rule: rgb(203 207 214);
+      --color-rule-bright: rgb(176 181 190);
+      --color-violet-glow: rgb(74 59 158);
+
+      max-width: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      font-size: 10.5pt;
+    }
+  }
+</style>

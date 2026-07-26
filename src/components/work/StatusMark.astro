@@ -1,0 +1,32 @@
+---
+/* ===========================================================================
+   STATUS MARK — a lit dot and a mono label. Colour carries state: cyan for
+   anything still running, violet for anything closed out, muted for work that
+   is under way but has produced nothing measurable yet.
+   =========================================================================== */
+
+interface Props {
+  status: 'Active' | 'Delivered' | 'Shipped' | 'In development' | 'Archived';
+  class?: string;
+}
+
+const { status, class: className } = Astro.props;
+
+const dot: Record<Props['status'], string> = {
+  Active: 'bg-[var(--color-cyan)]',
+  Shipped: 'bg-[var(--color-violet-glow)]',
+  Delivered: 'bg-[var(--color-violet)]',
+  'In development': 'bg-[var(--color-ink-mute)]',
+  Archived: 'bg-[var(--color-ink-faint)]',
+};
+---
+
+<span
+  class:list={[
+    'inline-flex items-center gap-2 font-[family-name:var(--font-mono)] text-[0.6875rem] leading-none tracking-[0.12em] whitespace-nowrap uppercase text-[var(--color-ink-dim)]',
+    className,
+  ]}
+>
+  <span class:list={['size-1.5 shrink-0 rounded-full', dot[status]]} aria-hidden="true"></span>
+  {status}
+</span>

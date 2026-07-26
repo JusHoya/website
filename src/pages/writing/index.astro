@@ -1,0 +1,301 @@
+---
+/* ===========================================================================
+   /writing — the authority platform.
+
+   Featured whitepapers lead, at full weight. Everything else follows as a
+   reverse-chronological index, grouped by year with the year as a typographic
+   marker in the left gutter. Nothing here is invented: every count, year, and
+   subject tally is derived from the collection itself.
+   =========================================================================== */
+import { getCollection } from 'astro:content';
+import Base from '@/layouts/Base.astro';
+import PaperCard from '@/components/writing/PaperCard.astro';
+import EntryRow from '@/components/writing/EntryRow.astro';
+import { url } from '@/lib/url';
+
+const entries = (await getCollection('writing', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime(),
+);
+
+/* --- Dates. Frontmatter dates are plain YYYY-MM-DD, so they coerce to UTC
+       midnight; format in UTC or a westward timezone shifts them a day. --- */
+const longDate = new Intl.DateTimeFormat('en-US', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+
+/* --- Where a piece ran first. Derived from the host, not hardcoded. --- */
+function publisher(href: string): string {
+  try {
+    const host = new URL(href).hostname.replace(/^www\./, '');
+    if (host.endsWith('linkedin.com')) return 'LinkedIn';
+    if (host.endsWith('github.com')) return 'GitHub';
+    if (host.endsWith('substack.com')) return 'Substack';
+    if (host.endsWith('medium.com')) return 'Medium';
+    return host;
+  } catch {
+    return 'elsewhere';
+  }
+}
+const external = (href?: string) => (href ? { href, label: publisher(href) } : null);
+
+/* --- The lead: featured whitepapers, falling back to all whitepapers. --- */
+const whitepapers = entries.filter((e) => e.data.kind === 'whitepaper');
+const featuredPapers = whitepapers.filter((e) => e.data.featured);
+const leadPapers = featuredPapers.length > 0 ? featuredPapers : whitepapers;
+const leadIds = new Set(leadPapers.map((e) => e.id));
+
+/* --- The index: everything else, grouped by year, newest first. --- */
+const rest = entries.filter((e) => !leadIds.has(e.id));
+const groups: { year: number; items: typeof rest }[] = [];
+for (const entry of rest) {
+  const year = entry.data.date.getUTCFullYear();
+  const current = groups[groups.length - 1];
+  if (current && current.year === year) current.items.push(entry);
+  else groups.push({ year, items: [entry] });
+}
+
+/* --- Recurring subjects: the topics that show up more than once. An index of
+       what he keeps returning to, not a tag cloud. --- */
+const tally = new Map<string, number>();
+for (const entry of entries) {
+  for (const topic of entry.data.topics) tally.set(topic, (tally.get(topic) ?? 0) + 1);
+}
+const subjects = [...tally.entries()]
+  .filter(([, n]) => n > 1)
+  .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+  .slice(0, 10);
+
+/* --- Header telemetry. Every figure is counted from the collection. There is
+       deliberately no "span" figure: the record runs from a 2018 thesis to a
+       2026 body of work with nothing in between, and a range would imply a
+       continuity that does not exist. The year gutter shows the gap instead. --- */
+const kindCount = { whitepaper: 0, essay: 0, brief: 0 };
+for (const entry of entries) kindCount[entry.data.kind] += 1;
+
+const stats = [
+  { value: String(entries.length), label: 'Pieces' },
+  ...(kindCount.whitepaper > 0
+    ? [{ value: String(kindCount.whitepaper), label: 'Whitepapers' }]
+    : []),
+  ...(kindCount.essay > 0 ? [{ value: String(kindCount.essay), label: 'Essays' }] : []),
+  ...(kindCount.brief > 0 ? [{ value: String(kindCount.brief), label: 'Briefs' }] : []),
+  { value: String(tally.size), label: 'Subjects' },
+];
+
+const years = entries.map((e) => e.data.date.getUTCFullYear());
+const earliest = years.length > 0 ? Math.min(...years) : null;
+
+const description =
+  'Whitepapers and essays by Melvin Hoyer III on estimation, inertial navigation, swarm autonomy, orbital compute, and what has to be proven before a learned component is allowed to fly.';
+---
+
+<Base title="Writing" description={description}>
+  <!-- ==================================================================
+       HEADER
+       ================================================================== -->
+  <section class="relative overflow-hidden pt-16 pb-14 md:pt-24 md:pb-20">
+    <div
+      class="grid-field mask-fade-b pointer-events-none absolute inset-0 opacity-40"
+      aria-hidden="true"
+    >
+    </div>
+
+    <div class="shell relative">
+      <p class="eyebrow" data-reveal>Writing</p>
+
+      <!-- Stacks until lg on purpose. In a 12-column grid at 768px the gaps
+           take more width than the columns, and "infrastructure" set at the
+           display scale will not fit the 7-column allocation. -->
+      <div class="mt-8 grid gap-10 lg:grid-cols-12 lg:items-end lg:gap-12">
+        <h1 class="text-display lg:col-span-7" data-reveal style="--reveal-delay: 60ms">
+          Estimation, autonomy, and the infrastructure problem.
+        </h1>
+
+        <div class="lg:col-span-5" data-reveal style="--reveal-delay: 140ms">
+          <p class="text-[1.0625rem] leading-[1.8] text-[var(--color-ink-dim)]">
+            Three arguments run through all of it. Estimation: what a navigation filter actually
+            believes, how that belief degrades when the sensor drifts or the lighting goes bad,
+            and why an optimistic covariance is more dangerous than a large one. Certification:
+            what has to be provable before a learned component is allowed to fly. Infrastructure:
+            the compute, propellant, and thermal budgets a space economy has to close before any
+            of it is more than a rendering.
+          </p>
+
+          {
+            earliest !== null && (
+              <p class="mt-6 text-[0.9375rem] leading-[1.8] text-[var(--color-ink-mute)]">
+                The index runs back to {earliest}, to a master's thesis. The years between it and
+                now went into flight programs rather than papers.
+              </p>
+            )
+          }
+        </div>
+      </div>
+
+      <hr class="rule mt-14" />
+
+      <dl class="mt-8 grid grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-4" data-reveal>
+        {
+          stats.map((stat) => (
+            <div>
+              <dt class="eyebrow eyebrow-plain text-[var(--color-ink-faint)]">{stat.label}</dt>
+              <dd class="mt-3 font-[family-name:var(--font-display)] text-[1.75rem] leading-none tracking-tight text-[var(--color-ink)] tabular-nums">
+                {stat.value}
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </section>
+
+  <!-- ==================================================================
+       FEATURED WHITEPAPERS
+       ================================================================== -->
+  {
+    leadPapers.length > 0 && (
+      <section class="section-tight shell" aria-labelledby="papers-heading">
+        <div class="max-w-[46rem]">
+          <p class="eyebrow" data-reveal>
+            Papers
+          </p>
+          <h2
+            id="papers-heading"
+            class="text-display-sm mt-6"
+            data-reveal
+            style="--reveal-delay: 60ms"
+          >
+            The long arguments.
+          </h2>
+          <p
+            class="mt-5 text-[1.0625rem] leading-[1.8] text-[var(--color-ink-mute)]"
+            data-reveal
+            style="--reveal-delay: 100ms"
+          >
+            Independent work, written outside any program. Each one closes by naming the part it
+            has not proven.
+          </p>
+        </div>
+
+        <div class="mt-12 grid gap-6 lg:grid-cols-2">
+          {leadPapers.map((paper, i) => (
+            <PaperCard
+              id={paper.id}
+              title={paper.data.title}
+              kind={paper.data.kind}
+              summary={paper.data.summary}
+              topics={[...paper.data.topics]}
+              dateISO={iso(paper.data.date)}
+              dateLabel={longDate.format(paper.data.date)}
+              index={i + 1}
+              total={leadPapers.length}
+              external={external(paper.data.url)}
+              revealDelay={i * 120}
+            />
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <!-- ==================================================================
+       INDEX
+       ================================================================== -->
+  {
+    groups.length > 0 && (
+      <section class="section-tight shell" aria-labelledby="index-heading">
+        <div class="grid gap-10 md:grid-cols-12 md:items-end">
+          <div class="md:col-span-6">
+            <p class="eyebrow" data-reveal>
+              Index
+            </p>
+            <h2
+              id="index-heading"
+              class="text-display-sm mt-6"
+              data-reveal
+              style="--reveal-delay: 60ms"
+            >
+              Everything, newest first.
+            </h2>
+            <p class="mt-5 max-w-[52ch] text-[0.95rem] leading-[1.8] text-[var(--color-ink-mute)]">
+              Each one ends with something a reader can check: a test worth running, a number worth
+              tracking, or the part of the argument that is not settled. Pieces marked with an
+              outbound link ran somewhere else first; each still has its own page here.
+            </p>
+          </div>
+
+          {subjects.length > 0 && (
+            <div class="md:col-span-5 md:col-start-8">
+              <p class="eyebrow eyebrow-plain text-[var(--color-ink-faint)]">Recurring subjects</p>
+              <ul class="mt-5 flex flex-wrap gap-x-5 gap-y-3">
+                {subjects.map(([topic, count]) => (
+                  <li class="font-[family-name:var(--font-mono)] text-[0.7rem] tracking-[0.08em] text-[var(--color-ink-mute)]">
+                    {topic}
+                    <span class="ml-1.5 text-[var(--color-violet-glow)] tabular-nums">{count}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        <hr class="rule mt-12" />
+
+        <div class="mt-12 space-y-16 md:space-y-20">
+          {groups.map((group) => (
+            <section aria-labelledby={`year-${group.year}`} data-reveal>
+              <!-- Explicit gutter track rather than a 12-column span: the year
+                   is a single unbreakable word at display scale, so it needs a
+                   width that is stated, not one that falls out of a ratio. -->
+              <div class="grid gap-y-6 md:grid-cols-[8rem_minmax(0,1fr)] md:gap-x-10 lg:grid-cols-[10rem_minmax(0,1fr)]">
+                <div>
+                  <h3
+                    id={`year-${group.year}`}
+                    class="font-[family-name:var(--font-display)] text-[2.75rem] leading-none font-semibold tracking-[-0.03em] text-[var(--color-ink-faint)] md:sticky md:top-[calc(var(--nav-h)+2.5rem)] lg:text-[3.25rem]"
+                  >
+                    <time datetime={String(group.year)}>{group.year}</time>
+                  </h3>
+                  <p class="mt-3 font-[family-name:var(--font-mono)] text-[0.65rem] tracking-[0.14em] text-[var(--color-ink-faint)] uppercase md:hidden">
+                    {group.items.length === 1 ? '1 piece' : `${group.items.length} pieces`}
+                  </p>
+                </div>
+
+                <ul class="md:border-l md:border-[var(--color-rule)] md:pl-10">
+                  {group.items.map((entry) => (
+                    <EntryRow
+                      id={entry.id}
+                      title={entry.data.title}
+                      kind={entry.data.kind}
+                      summary={entry.data.summary}
+                      topics={[...entry.data.topics]}
+                      dateISO={iso(entry.data.date)}
+                      dateLabel={iso(entry.data.date)}
+                      external={external(entry.data.url)}
+                    />
+                  ))}
+                </ul>
+              </div>
+            </section>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <!-- ==================================================================
+       CLOSE
+       ================================================================== -->
+  <section class="section-tight shell">
+    <hr class="rule" />
+    <div class="mt-12 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+      <p class="max-w-[52ch] text-[0.95rem] leading-relaxed text-[var(--color-ink-mute)]">
+        The engineering these arguments come out of is documented in the case studies.
+      </p>
+      <a href={url('/work')} class="btn btn-ghost self-start sm:self-auto">View the work</a>
+    </div>
+  </section>
+</Base>

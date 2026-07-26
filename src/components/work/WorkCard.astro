@@ -1,0 +1,129 @@
+---
+/* ===========================================================================
+   WORK CARD — one row of the portfolio index.
+   ---------------------------------------------------------------------------
+   A hairline-separated manifest row rather than a card: a mono meta rail on the
+   left, the writing in the middle, the numbers on the right. The title carries
+   a stretched link so the whole row is clickable, and the repository link sits
+   above it on its own stacking level so it stays independently reachable.
+   =========================================================================== */
+
+import type { CollectionEntry } from 'astro:content';
+import Chip from '@/components/work/Chip.astro';
+import StatusMark from '@/components/work/StatusMark.astro';
+import MetricBand from '@/components/work/MetricBand.astro';
+import { url } from '@/lib/url';
+import { provenanceLabel } from '@/lib/provenance';
+
+interface Props {
+  entry: CollectionEntry<'work'>;
+  /** Two-digit manifest number, e.g. "03". */
+  index: string;
+  /** Stagger for the shared scroll-reveal system. */
+  delay?: number;
+}
+
+const { entry, index, delay = 0 } = Astro.props;
+const d = entry.data;
+
+const href = url(`/work/${entry.id}`);
+---
+
+<li
+  class="group relative border-t border-[var(--color-rule)] transition-colors duration-500 hover:bg-[color-mix(in_oklab,var(--color-panel)_55%,transparent)]"
+  data-reveal
+  style={`--reveal-delay: ${delay}ms`}
+>
+  <div class="grid gap-x-10 gap-y-8 px-1 py-10 sm:px-4 lg:grid-cols-12 lg:py-14">
+    <!-- Meta rail -->
+    <div
+      class="flex flex-wrap items-center gap-x-5 gap-y-3 lg:col-span-3 lg:block lg:space-y-4"
+    >
+      <span
+        class="tnum font-[family-name:var(--font-mono)] text-[0.6875rem] tracking-[0.16em] text-[var(--color-violet)]"
+        aria-hidden="true">{index}</span
+      >
+      <StatusMark status={d.status} />
+      <span
+        class="font-[family-name:var(--font-mono)] text-[0.6875rem] tracking-[0.12em] whitespace-nowrap text-[var(--color-ink-mute)] uppercase"
+        >{d.period}</span
+      >
+      {
+        d.org && (
+          <span class="font-[family-name:var(--font-mono)] text-[0.6875rem] tracking-[0.12em] text-[var(--color-ink-faint)] uppercase">
+            {d.org}
+          </span>
+        )
+      }
+      <span class="lg:block lg:pt-1">
+        <Chip label={provenanceLabel[d.provenance]} tone="source" />
+      </span>
+    </div>
+
+    <!-- Substance -->
+    <div class="lg:col-span-6">
+      <h3
+        class="text-[clamp(1.5rem,1.1rem+1.4vw,2.125rem)] leading-[1.1] tracking-[-0.02em] text-[var(--color-ink)]"
+      >
+        <a
+          href={href}
+          class="after:absolute after:inset-0 after:content-[''] transition-colors duration-300 group-hover:text-[var(--color-violet-glow)]"
+        >
+          {d.title}
+        </a>
+      </h3>
+
+      <p class="mt-3 text-[1.05rem] leading-snug text-[var(--color-ink-dim)]">{d.tagline}</p>
+
+      <p class="mt-5 text-[0.9375rem] leading-relaxed text-[var(--color-ink-mute)]">{d.summary}</p>
+
+      <ul class="mt-6 flex flex-wrap gap-2">
+        {
+          d.domains.map((domain) => (
+            <li>
+              <Chip label={domain} tone="domain" />
+            </li>
+          ))
+        }
+      </ul>
+
+      {
+        (d.repo || d.external) && (
+          <p class="relative z-10 mt-6 flex flex-wrap gap-x-6 gap-y-2">
+            {d.repo && (
+              <a
+                href={d.repo}
+                rel="noopener"
+                target="_blank"
+                class="link-underline inline-flex items-center gap-2 font-[family-name:var(--font-mono)] text-[0.6875rem] tracking-[0.12em] text-[var(--color-ink-dim)] uppercase transition-colors hover:text-[var(--color-ink)]"
+              >
+                Repository
+                <span aria-hidden="true" class="text-[var(--color-ink-faint)]">
+                  ↗
+                </span>
+              </a>
+            )}
+            {d.external && (
+              <a
+                href={d.external}
+                rel="noopener"
+                target="_blank"
+                class="link-underline inline-flex items-center gap-2 font-[family-name:var(--font-mono)] text-[0.6875rem] tracking-[0.12em] text-[var(--color-ink-dim)] uppercase transition-colors hover:text-[var(--color-ink)]"
+              >
+                Reference
+                <span aria-hidden="true" class="text-[var(--color-ink-faint)]">
+                  ↗
+                </span>
+              </a>
+            )}
+          </p>
+        )
+      }
+    </div>
+
+    <!-- Numbers -->
+    <div class="lg:col-span-3">
+      <MetricBand metrics={[...d.metrics]} variant="compact" />
+    </div>
+  </div>
+</li>

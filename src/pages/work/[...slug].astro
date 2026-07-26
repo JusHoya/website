@@ -1,0 +1,210 @@
+---
+/* ===========================================================================
+   /work/[slug] — CASE STUDY
+   ---------------------------------------------------------------------------
+   Title block, then the numbers, then the prose. The order is deliberate: a
+   technical reader wants to know what was claimed and how it was measured
+   before deciding whether to read the argument.
+   =========================================================================== */
+
+import { getCollection, render } from 'astro:content';
+import type { CollectionEntry } from 'astro:content';
+
+import Base from '@/layouts/Base.astro';
+import Chip from '@/components/work/Chip.astro';
+import StatusMark from '@/components/work/StatusMark.astro';
+import SpecTable from '@/components/work/SpecTable.astro';
+import MetricBand from '@/components/work/MetricBand.astro';
+import Prose from '@/components/work/Prose.astro';
+import CaseNav from '@/components/work/CaseNav.astro';
+import { url } from '@/lib/url';
+import { provenanceLabel, provenanceNote } from '@/lib/provenance';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('work', ({ data }) => !data.draft);
+  return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+interface Props {
+  entry: CollectionEntry<'work'>;
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const d = entry.data;
+
+/* Prev/next walk the whole collection in curated order. */
+const all = (await getCollection('work', ({ data }) => !data.draft)).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+const position = all.findIndex((e) => e.id === entry.id);
+const prev = position > 0 ? all[position - 1] : undefined;
+const next = position >= 0 && position < all.length - 1 ? all[position + 1] : undefined;
+
+const kindLabel: Record<CollectionEntry<'work'>['data']['kind'], string> = {
+  program: 'Program',
+  instrument: 'Instrument',
+  research: 'Research',
+};
+
+const source = provenanceLabel[d.provenance];
+const sourceNote = provenanceNote[d.provenance];
+
+/* Titles run from "SELENE" to "Space Launch System — Electro-Mechanical
+   Actuation". Step the display size with the string length so a short name gets
+   to be enormous and a long one still lands in two or three lines. */
+const titleSize =
+  d.title.length <= 14
+    ? 'text-display-sm sm:text-display-lg'
+    : d.title.length <= 30
+      ? 'text-display-sm sm:text-display'
+      : 'text-display-sm sm:text-[clamp(2.25rem,1.3rem+3.2vw,3.75rem)]';
+
+const specRows = [
+  { label: 'Role', value: d.role },
+  { label: 'Period', value: d.period },
+  { label: 'Status', value: d.status },
+  ...(d.org ? [{ label: 'Organization', value: d.org }] : []),
+  { label: 'Source', value: source },
+];
+---
+
+<Base title={d.title} description={d.summary}>
+  <article>
+    <!-- ===================== TITLE BLOCK ===================== -->
+    <header class="relative overflow-hidden pt-14 pb-16 lg:pt-20 lg:pb-20">
+      <div class="grid-field mask-fade-b pointer-events-none absolute inset-0 opacity-40"></div>
+
+      <div class="shell relative">
+        <a
+          href={url('/work')}
+          class="link-underline inline-flex items-center gap-2.5 font-[family-name:var(--font-mono)] text-[0.6875rem] tracking-[0.14em] text-[var(--color-ink-mute)] uppercase transition-colors hover:text-[var(--color-ink)]"
+        >
+          <span aria-hidden="true">←</span>
+          Work
+        </a>
+
+        <div class="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3" data-reveal>
+          <span class="eyebrow">{kindLabel[d.kind]}</span>
+          <StatusMark status={d.status} />
+          <Chip label={source} tone="source" />
+        </div>
+
+        <h1
+          class:list={['mt-7 max-w-[24ch] text-[var(--color-ink)]', titleSize]}
+          data-reveal
+          style="--reveal-delay: 60ms"
+        >
+          {d.title}
+        </h1>
+
+        <p
+          class="mt-7 max-w-[52rem] text-[1.1875rem] leading-relaxed text-[var(--color-ink-dim)] sm:text-[1.375rem]"
+          data-reveal
+          style="--reveal-delay: 120ms"
+        >
+          {d.tagline}
+        </p>
+
+        <SpecTable rows={specRows} class="mt-12" />
+
+        <p class="mt-4 max-w-[52rem] text-[0.8125rem] leading-relaxed text-[var(--color-ink-faint)]">
+          {sourceNote}
+        </p>
+
+        <div class="mt-12 grid gap-x-10 gap-y-8 sm:grid-cols-2">
+          <div>
+            <p class="eyebrow eyebrow-plain text-[var(--color-ink-faint)]">Domains</p>
+            <ul class="mt-4 flex flex-wrap gap-2">
+              {
+                d.domains.map((domain) => (
+                  <li>
+                    <Chip label={domain} tone="domain" />
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+
+          {
+            d.stack.length > 0 && (
+              <div>
+                <p class="eyebrow eyebrow-plain text-[var(--color-ink-faint)]">Stack</p>
+                <ul class="mt-4 flex flex-wrap gap-2">
+                  {d.stack.map((item) => (
+                    <li>
+                      <Chip label={item} tone="stack" />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )
+          }
+        </div>
+
+        {
+          (d.repo || d.external) && (
+            <div class="mt-12 flex flex-wrap gap-4">
+              {d.repo && (
+                <a href={d.repo} rel="noopener" target="_blank" class="btn btn-ghost">
+                  Repository
+                  <span aria-hidden="true">↗</span>
+                </a>
+              )}
+              {d.external && (
+                <a href={d.external} rel="noopener" target="_blank" class="btn btn-ghost">
+                  Reference
+                  <span aria-hidden="true">↗</span>
+                </a>
+              )}
+            </div>
+          )
+        }
+      </div>
+    </header>
+
+    <!-- ===================== METRICS ===================== -->
+    {
+      d.metrics.length > 0 && (
+        <section
+          aria-label="Measured results"
+          class="relative border-y border-[var(--color-rule)] bg-[var(--color-abyss)]"
+        >
+          <div class="shell relative py-14 lg:py-16">
+            <p class="eyebrow">Measured</p>
+            <MetricBand metrics={[...d.metrics]} variant="feature" class="mt-10" />
+          </div>
+        </section>
+      )
+    }
+
+    <!-- ===================== PROSE ===================== -->
+    <div class="shell py-16 lg:py-24">
+      <Prose>
+        <Content />
+      </Prose>
+    </div>
+
+    <!-- ===================== PREV / NEXT ===================== -->
+    <div class="border-t border-[var(--color-rule)]">
+      <CaseNav prev={prev} next={next} />
+    </div>
+
+    <!-- ===================== QUIET CTA ===================== -->
+    <section class="section-tight border-t border-[var(--color-rule)]">
+      <div class="shell">
+        <div class="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+          <div class="measure">
+            <p class="eyebrow">Enquiries</p>
+            <p class="mt-5 text-[1.0625rem] leading-relaxed text-[var(--color-ink-mute)]">
+              Questions about the engineering on this page, or a problem sitting in the same
+              territory, are welcome. Advisory, technical review, and speaking enquiries all start
+              with a note.
+            </p>
+          </div>
+          <a href={url('/contact')} class="btn btn-ghost shrink-0">Get in touch</a>
+        </div>
+      </div>
+    </section>
+  </article>
+</Base>

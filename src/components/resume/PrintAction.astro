@@ -1,0 +1,67 @@
+---
+/* The résumé's only interactive element. Everything else on the page is static
+   markup that flows through the print stylesheet already written in global.css.
+   Marked .no-print so the printed document never carries its own UI. */
+import { url } from '@/lib/url';
+---
+
+<div class="no-print flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <p class="eyebrow">Résumé</p>
+    <p class="mt-4 max-w-md text-sm leading-relaxed text-[var(--color-ink-mute)]">
+      This page is the document, typeset for print. The browser print dialog —
+      <kbd class="key">Ctrl</kbd>+<kbd class="key">P</kbd>, or <kbd class="key">⌘</kbd>+<kbd
+        class="key">P</kbd
+      > on a Mac — renders it directly and resolves every link to its full URL. There is no
+      separate file to download, so the copy you print is never a stale fork of the site.
+    </p>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-3">
+    <button id="resume-print" type="button" class="btn btn-primary" hidden>
+      <svg
+        viewBox="0 0 24 24"
+        class="size-4"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M6 9V3h12v6"></path>
+        <path d="M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"></path>
+        <rect x="6" y="14" width="12" height="7" rx="1"></rect>
+      </svg>
+      Print / Save as PDF
+    </button>
+    <a href={url('/contact')} class="btn btn-ghost">Get in touch</a>
+  </div>
+</div>
+
+<style>
+  .key {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--color-ink-dim);
+    border: 1px solid var(--color-rule-bright);
+    border-radius: 0.25rem;
+    padding: 0.05rem 0.35rem;
+    white-space: nowrap;
+  }
+</style>
+
+<!-- Progressive enhancement, run synchronously so there is no reveal shift: the
+     button ships hidden and is only unhidden once the handler that makes it do
+     something is attached. Without JS the paragraph above still tells the reader
+     exactly how to produce the same PDF. -->
+<script is:inline>
+  (function () {
+    var b = document.getElementById('resume-print');
+    if (!b) return;
+    b.addEventListener('click', function () {
+      window.print();
+    });
+    b.hidden = false;
+  })();
+</script>

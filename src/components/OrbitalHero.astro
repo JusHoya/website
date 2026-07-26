@@ -1,0 +1,839 @@
+---
+/* ===========================================================================
+   ORBITAL HERO
+   ---------------------------------------------------------------------------
+   The signature element. A reference trans-lunar profile — ascent, parking
+   orbit, TLI burn, coast, lunar orbit insertion — flown against the visitor's
+   scroll, with a live telemetry readout underneath.
+
+   Progressive enhancement is the whole architecture here. What ships in the
+   HTML is a composed SVG scene: starfield, Earth limb, a dashed transfer
+   ellipse with a flown arc and a vehicle marker. The WebGL scene replaces it
+   only after `src/scripts/orbital-hero.ts` has successfully initialised. No
+   WebGL, no three.js chunk, no JS at all — the hero still reads as designed.
+
+   The SVG string is assembled here in the frontmatter, not in the template:
+   the Astro compiler parses `<` inside a template expression as JSX.
+   =========================================================================== */
+
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { site } from '@/data/site';
+import { url } from '@/lib/url';
+
+/* --- Portrait dissolve -----------------------------------------------------
+   If a portrait exists at src/assets/portrait.{jpg,jpeg,png,webp} it is
+   composited over the scene and dissolves into the trajectory as the visitor
+   scrolls: the face reads first, then gives way to the flight.
+
+   Resolved with import.meta.glob so Vite does the lookup at build time. This
+   has to be a static glob — an fs.existsSync + dynamic import() pair silently
+   resolves to nothing here, because Vite never sees the specifier and never
+   emits the asset. If no file matches, the glob is simply empty and the hero
+   renders exactly as it does without a portrait: no broken image, no gap. --- */
+const portraits = import.meta.glob<{ default: ImageMetadata }>(
+  '../assets/portrait.{jpg,jpeg,png,webp}',
+  { eager: true },
+);
+const portrait: ImageMetadata | undefined = Object.values(portraits)[0]?.default;
+
+/* --- Build-time UTC stamp. The client script replaces it with a live one. --- */
+const stamp = new Date().toISOString();
+const buildStamp = `${stamp.slice(0, 10)} ${stamp.slice(11, 16)} UTC`;
+
+/* --- Deterministic PRNG so the fallback starfield is stable across builds. --- */
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const rand = mulberry32(0x5eed1a);
+const W = 1600;
+const H = 900;
+
+/* Earth sits lower-right; the transfer ellipse sweeps up and to the left. */
+const EX = 1215;
+const EY = 720;
+const ER = 215;
+const RX = 545;
+const RY = 196;
+const TILT = -24; // degrees
+
+/* Vehicle marker: the exact point on the drawn ellipse where the flown arc
+   ends, so the marker never floats off the path. */
+const tMark = -1.15;
+const rot = (TILT * Math.PI) / 180;
+const mx0 = RX * Math.cos(tMark);
+const my0 = RY * Math.sin(tMark);
+const markX = EX + mx0 * Math.cos(rot) - my0 * Math.sin(rot);
+const markY = EY + mx0 * Math.sin(rot) + my0 * Math.cos(rot);
+
+const stars: string[] = [];
+for (let i = 0; i < 150; i++) {
+  const x = (rand() * W).toFixed(1);
+  const y = (rand() * H).toFixed(1);
+  const r = (0.5 + Math.pow(rand(), 2.4) * 1.8).toFixed(2);
+  const o = (0.14 + Math.pow(rand(), 1.7) * 0.72).toFixed(2);
+  stars.push(`<circle class="fb-star" cx="${x}" cy="${y}" r="${r}" opacity="${o}"/>`);
+}
+
+const fallbackSvg = [
+  `<svg class="fb-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Diagram of a spacecraft transfer trajectory from Earth orbit toward the Moon.">`,
+  '<defs>',
+  '<radialGradient id="fb-limb" cx="50%" cy="50%" r="50%">',
+  '<stop class="fb-limb-in" offset="72%"/>',
+  '<stop class="fb-limb-mid" offset="92%"/>',
+  '<stop class="fb-limb-out" offset="100%"/>',
+  '</radialGradient>',
+  '</defs>',
+  stars.join(''),
+  // Moon — small, high and left, the destination.
+  `<circle class="fb-moon" cx="392" cy="286" r="41"/>`,
+  `<circle class="fb-moon-rim" cx="392" cy="286" r="41" fill="none"/>`,
+  // Earth body, atmosphere ring, graticule.
+  `<circle cx="${EX}" cy="${EY}" r="${ER + 26}" fill="url(#fb-limb)"/>`,
+  `<circle class="fb-earth" cx="${EX}" cy="${EY}" r="${ER}"/>`,
+  `<circle class="fb-rim" cx="${EX}" cy="${EY}" r="${ER}" fill="none"/>`,
+  `<ellipse class="fb-grat" cx="${EX}" cy="${EY}" rx="${ER}" ry="62" fill="none"/>`,
+  `<ellipse class="fb-grat" cx="${EX}" cy="${EY}" rx="${ER}" ry="150" fill="none"/>`,
+  `<ellipse class="fb-grat" cx="${EX}" cy="${EY}" rx="88" ry="${ER}" fill="none"/>`,
+  // The full transfer path, then the flown portion over it.
+  `<ellipse class="fb-orbit" cx="${EX}" cy="${EY}" rx="${RX}" ry="${RY}" fill="none" transform="rotate(${TILT} ${EX} ${EY})"/>`,
+  `<ellipse class="fb-orbit-flown" cx="${EX}" cy="${EY}" rx="${RX}" ry="${RY}" fill="none" transform="rotate(${TILT} ${EX} ${EY})"/>`,
+  // Vehicle marker on the head of the flown arc.
+  `<circle class="fb-mark-halo" cx="${markX.toFixed(1)}" cy="${markY.toFixed(1)}" r="16"/>`,
+  `<circle class="fb-mark" cx="${markX.toFixed(1)}" cy="${markY.toFixed(1)}" r="4.5"/>`,
+  '</svg>',
+].join('');
+---
+
+<section
+  data-hero-section
+  class="hero-section relative isolate w-full"
+  aria-label="Introduction"
+>
+  <!-- `data-phase` is seeded so the scroll cue is correct before (and without)
+       JS; the script drives it from there. -->
+  <div data-orbital-hero data-webgl="off" data-phase="ascent" class="hero-root">
+    <div data-hero-stage class="hero-stage">
+      <!-- WebGL surface. Empty until the script initialises; the fallback
+           below sits over it in the meantime. -->
+      <canvas
+        data-hero-canvas
+        class="hero-canvas mask-fade-b"
+        aria-hidden="true"></canvas>
+
+      <!-- Static scene. Removed from the a11y tree once WebGL takes over. -->
+      <div data-hero-fallback class="hero-fallback mask-fade-b" set:html={fallbackSvg} />
+
+      {portrait && <div class="hero-dim" aria-hidden="true" />}
+
+      {
+        portrait && (
+          <div class="hero-portrait" data-hero-portrait>
+            <Image
+              src={portrait}
+              alt={`${site.name}, ${site.role} at ${site.org}.`}
+              widths={[320, 480, 640]}
+              sizes="(max-width: 63.99rem) 52vw, 22rem"
+              loading="eager"
+              fetchpriority="high"
+            />
+            <span class="hero-portrait-grade" aria-hidden="true" />
+            <span class="hero-portrait-scan" aria-hidden="true" />
+          </div>
+        )
+      }
+
+      <!-- Contrast scrim: keeps the copy at AA over whatever the scene does. -->
+      <div class="hero-scrim" aria-hidden="true"></div>
+
+      <!-- ---------------------------------------------------------------- -->
+      <div class="hero-copy shell">
+        <p class="eyebrow" data-reveal>
+          <span class="tnum" data-hero-date>{buildStamp}</span>
+          <span aria-hidden="true" class="text-[var(--color-ink-faint)]">/</span>
+          <span>Huntsville, AL</span>
+        </p>
+
+        <div class="hero-headline">
+          <h1 class="text-display-lg text-[var(--color-ink)]" data-reveal style="--reveal-delay: 80ms">
+            {site.name}
+          </h1>
+
+          <p
+            class="hero-subhead"
+            data-reveal
+            style="--reveal-delay: 160ms"
+          >
+            {site.role} at {site.org}
+          </p>
+
+          <p class="hero-lede measure" data-reveal style="--reveal-delay: 240ms">
+            Eight years across five flight and defense programs, ten public engineering
+            repositories, and an open investigation into what provable safety has to mean
+            before a learned component is allowed to fly.
+          </p>
+
+          <div class="hero-actions" data-reveal style="--reveal-delay: 320ms">
+            <a href={url('/work')} class="btn btn-primary">
+              Selected work
+              <span aria-hidden="true">&#8594;</span>
+            </a>
+            <a href={url('/resume')} class="btn btn-ghost">Résumé</a>
+          </div>
+        </div>
+
+        <!-- ------------------------- TELEMETRY ------------------------- -->
+        <div class="hero-telemetry" data-reveal style="--reveal-delay: 420ms">
+          <div class="hero-telemetry-head">
+            <span class="eyebrow eyebrow-plain">Sim &middot; reference trans-lunar profile</span>
+            <span class="hero-scroll-cue" aria-hidden="true">
+              <span class="hero-scroll-label">Scroll to fly</span>
+              <span class="hero-scroll-track"><span class="hero-scroll-dot"></span></span>
+            </span>
+          </div>
+
+          <dl class="hero-readout panel" data-ticks>
+            <div class="hero-field">
+              <dt>MET</dt>
+              <dd class="tnum" data-hero-met>00d 00:00:00</dd>
+            </div>
+            <div class="hero-field">
+              <dt>
+                Phase
+                <span class="hero-field-idx tnum" data-hero-phase-index>01/05</span>
+              </dt>
+              <dd class="hero-field-phase" data-hero-phase>Ascent</dd>
+            </div>
+            <div class="hero-field">
+              <dt data-hero-alt-ref>ALT &middot; EARTH</dt>
+              <dd class="tnum" data-hero-alt>0 km</dd>
+            </div>
+            <div class="hero-field">
+              <dt>Velocity</dt>
+              <dd class="tnum hero-field-vel" data-hero-vel>0.000 km/s</dd>
+            </div>
+          </dl>
+
+          <div class="hero-progress" aria-hidden="true">
+            <span data-hero-bar></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* --- The scroll box. The stage is pinned inside it; progress is measured
+         from this element's own rect, never from document scroll. --- */
+  .hero-section {
+    height: 280svh;
+  }
+
+  .hero-root {
+    height: 100%;
+  }
+
+  .hero-stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .hero-canvas,
+  .hero-fallback {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .hero-canvas {
+    z-index: 0;
+  }
+
+  /* The fallback yields only once the script reports a live context. */
+  .hero-fallback {
+    z-index: 1;
+    opacity: 1;
+    transition: opacity 0.9s var(--ease-out-expo);
+  }
+  [data-webgl='on'] .hero-fallback {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* ---------------------------------------------------------------------
+     PORTRAIT DISSOLVE
+     ---------------------------------------------------------------------
+     The face reads first; the flight takes over. Everything keys off
+     --hero-p, the scroll progress the WebGL scene publishes each frame, so
+     there is exactly one scroll source on the page.
+
+     The dissolve is front-loaded: fully present at rest, gone by ~28% of the
+     hero scroll — before the trajectory gets interesting, so the two never
+     compete. Without JS, --hero-p never changes from its 0 fallback and the
+     portrait simply stays, which is the correct resting state.
+     --------------------------------------------------------------------- */
+  /* The dissolve ramp lives on the root so the portrait, the plate chrome and
+     the scene dimmer all read one value. p: 0 (portrait present) -> 1 (gone). */
+  .hero-root {
+    --p: clamp(0, calc(var(--hero-p, 0) / 0.28), 1);
+  }
+
+  /* While the portrait is present the scene is held back, so the two never
+     compete for the same square of screen; as the portrait dissolves the
+     trajectory comes up to full strength. This is the "fade from the image
+     into the animation" — a crossfade, not two things layered. */
+  .hero-dim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: var(--color-void);
+    opacity: calc(0.62 * (1 - var(--p)));
+  }
+
+  .hero-portrait {
+    position: absolute;
+    z-index: 2;
+    pointer-events: none;
+
+    /* Right half on desktop, opposite the copy. Square, because the source is
+       square — a 4:5 plate would crop his shoulders. */
+    top: 50%;
+    right: max(4vw, calc((100vw - var(--shell)) / 2 + 1rem));
+    translate: 0 -50%;
+    width: clamp(15rem, 23vw, 22rem);
+    aspect-ratio: 1 / 1;
+
+    opacity: calc(1 - var(--p));
+    scale: calc(1 - 0.1 * var(--p));
+    filter: blur(calc(var(--p) * 12px));
+    transition: opacity 0.18s linear;
+  }
+
+  /* A framed plate rather than a floating cutout. The source has a light studio
+     wall behind it, which on a dark scene would read as a bright rectangle with
+     no edge; giving it a hairline border and corner ticks makes that deliberate
+     — a crew plate in a mission dossier, in the same vocabulary as the
+     telemetry strip below it. */
+  .hero-portrait::before,
+  .hero-portrait::after {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-color: var(--color-violet);
+    z-index: 3;
+  }
+  .hero-portrait::before {
+    top: -1px;
+    left: -1px;
+    border-top: 1px solid;
+    border-left: 1px solid;
+  }
+  .hero-portrait::after {
+    right: -1px;
+    bottom: -1px;
+    border-right: 1px solid;
+    border-bottom: 1px solid;
+  }
+
+  .hero-portrait img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    /* The subject's head sits high in the frame; bias the crop upward so a
+       square container never clips the top of his head. */
+    object-position: 50% 32%;
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-rule-bright);
+
+    /* The studio wall is near-white — left alone it is the brightest object on
+       a deep-space page and pulls the eye off the headline. Brightness does the
+       work here, not contrast: raising contrast pushes light tones *lighter*,
+       which is the wrong direction when the background is the bright part. */
+    filter: grayscale(1) contrast(1.06) brightness(0.58);
+
+    /* Feather the bottom edge only — the plate keeps its top and side edges so
+       the frame stays legible, but the torso dissolves downward into the page
+       instead of stopping on a hard line. */
+    mask-image: linear-gradient(to bottom, #000 62%, rgba(0, 0, 0, 0.55) 86%, transparent 100%);
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      #000 62%,
+      rgba(0, 0, 0, 0.55) 86%,
+      transparent 100%
+    );
+  }
+
+  /* Violet/cyan duotone wash — the same two accents as the scene, so the plate
+     belongs to the palette rather than sitting on top of it. */
+  .hero-portrait-grade {
+    position: absolute;
+    inset: 0;
+    border-radius: 0.75rem;
+    /* `multiply`, not `color`. A `color` blend keeps the source luminance and
+       only swaps hue, so the bright wall stayed bright and merely turned
+       lavender. Multiplying by a dark violet drags the light end down into the
+       palette while leaving the already-dark suit alone. */
+    background: linear-gradient(146deg, #6f62b8 0%, #8f86c9 46%, #4e7f96 100%);
+    mix-blend-mode: multiply;
+    mask-image: linear-gradient(to bottom, #000 62%, rgba(0, 0, 0, 0.55) 86%, transparent 100%);
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      #000 62%,
+      rgba(0, 0, 0, 0.55) 86%,
+      transparent 100%
+    );
+  }
+
+  /* Fine scanlines, plus an inset vignette that sinks the corners of the studio
+     wall into the page so the plate has no bright hard edge. */
+  .hero-portrait-scan {
+    position: absolute;
+    inset: 0;
+    border-radius: 0.75rem;
+    background: repeating-linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--color-void) 40%, transparent) 0 1px,
+      transparent 1px 3px
+    );
+    box-shadow:
+      inset 0 0 44px 14px color-mix(in oklab, var(--color-void) 78%, transparent),
+      inset 0 -30px 40px -10px var(--color-void);
+    opacity: 0.62;
+  }
+
+  @media (max-width: 63.99rem) {
+    /* Below the desktop breakpoint the copy occupies the full width, so the
+       plate moves behind it — smaller, higher, and well back — rather than
+       fighting the headline for the same space. */
+    .hero-portrait {
+      right: 50%;
+      translate: 50% 0;
+      /* Sits behind the headline block, not the eyebrow — a face directly
+         under 11px mono metadata is unreadable for both. At this opacity it
+         reads as texture in the backdrop rather than as a portrait competing
+         with the name. */
+      top: 17%;
+      width: min(58vw, 16rem);
+      opacity: calc(0.2 * (1 - var(--p)));
+    }
+
+    /* No frame on mobile: at this opacity a hairline border and corner ticks
+       read as debris around the headline. */
+    .hero-portrait::before,
+    .hero-portrait::after {
+      display: none;
+    }
+
+    .hero-portrait img {
+      border-color: transparent;
+    }
+
+    .hero-dim {
+      opacity: calc(0.4 * (1 - var(--p)));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    /* No scroll-driven dissolve: hold the composed resting frame. */
+    .hero-portrait {
+      opacity: 1;
+      scale: 1;
+      filter: none;
+      transition: none;
+    }
+
+    /* The scene renders a single static frame and never animates, so the tall
+       scroll box would be ~1.8 viewports of dead scroll over a frozen image —
+       and "Scroll to fly" would be a promise nothing keeps. Collapse the box
+       to one viewport and drop the cue. */
+    .hero-section {
+      height: 100svh;
+    }
+
+    .hero-scroll-cue {
+      display: none;
+    }
+  }
+
+  .hero-fallback :global(.fb-svg) {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .hero-fallback :global(.fb-star) {
+    fill: var(--color-ink);
+  }
+  .hero-fallback :global(.fb-earth) {
+    fill: var(--color-abyss);
+  }
+  .hero-fallback :global(.fb-rim) {
+    stroke: var(--color-cyan);
+    stroke-width: 1.5;
+    opacity: 0.4;
+  }
+  .hero-fallback :global(.fb-grat) {
+    stroke: var(--color-violet);
+    stroke-width: 1;
+    opacity: 0.16;
+  }
+  .hero-fallback :global(.fb-limb-in) {
+    stop-color: var(--color-violet);
+    stop-opacity: 0;
+  }
+  .hero-fallback :global(.fb-limb-mid) {
+    stop-color: var(--color-violet);
+    stop-opacity: 0.16;
+  }
+  .hero-fallback :global(.fb-limb-out) {
+    stop-color: var(--color-cyan);
+    stop-opacity: 0;
+  }
+  .hero-fallback :global(.fb-moon) {
+    fill: var(--color-panel);
+  }
+  .hero-fallback :global(.fb-moon-rim) {
+    stroke: var(--color-ink-faint);
+    stroke-width: 1;
+    opacity: 0.55;
+  }
+  .hero-fallback :global(.fb-orbit) {
+    stroke: var(--color-violet-deep);
+    stroke-width: 1.25;
+    stroke-dasharray: 2 9;
+    opacity: 0.75;
+  }
+  .hero-fallback :global(.fb-orbit-flown) {
+    stroke: var(--color-violet-bright);
+    stroke-width: 2;
+    stroke-dasharray: 780 4000;
+    stroke-dashoffset: -1490;
+    stroke-linecap: round;
+  }
+  .hero-fallback :global(.fb-mark) {
+    fill: var(--color-ink);
+  }
+  .hero-fallback :global(.fb-mark-halo) {
+    fill: var(--color-violet-glow);
+    opacity: 0.28;
+  }
+
+  /* --- Contrast scrim. Weighted to the left on wide screens, where the copy
+         lives; a flat bottom wash everywhere so the telemetry stays legible. --- */
+  .hero-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        120% 100% at 6% 46%,
+        color-mix(in oklab, var(--color-void) 92%, transparent) 0%,
+        color-mix(in oklab, var(--color-void) 55%, transparent) 38%,
+        transparent 68%
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in oklab, var(--color-void) 70%, transparent) 0%,
+        transparent 22%,
+        transparent 55%,
+        color-mix(in oklab, var(--color-void) 88%, transparent) 100%
+      );
+  }
+
+  @media (max-width: 899px) {
+    .hero-section {
+      height: 240svh;
+    }
+    .hero-scrim {
+      background: linear-gradient(
+        to bottom,
+        color-mix(in oklab, var(--color-void) 72%, transparent) 0%,
+        color-mix(in oklab, var(--color-void) 35%, transparent) 26%,
+        color-mix(in oklab, var(--color-void) 82%, transparent) 62%,
+        var(--color-void) 100%
+      );
+    }
+  }
+
+  /* --- Copy layer --- */
+  .hero-copy {
+    position: relative;
+    z-index: 10;
+    height: 100%;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 1.5rem;
+    padding-top: calc(var(--nav-h) + 1.25rem);
+    padding-bottom: clamp(1.5rem, 4vh, 2.75rem);
+  }
+
+  .hero-headline {
+    align-self: center;
+    max-width: 46rem;
+  }
+
+  .hero-headline h1 {
+    margin: 0;
+  }
+
+  .hero-subhead {
+    margin-top: 1.125rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.05rem, 0.85rem + 0.75vw, 1.5rem);
+    line-height: 1.25;
+    color: var(--color-violet-glow);
+    letter-spacing: -0.01em;
+  }
+
+  .hero-lede {
+    margin-top: 1.25rem;
+    font-size: clamp(0.95rem, 0.9rem + 0.25vw, 1.0625rem);
+    line-height: 1.65;
+    color: var(--color-ink-dim);
+  }
+
+  .hero-actions {
+    margin-top: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.875rem;
+  }
+
+  /* Short laptop viewports: tighten the stack so nothing is ever clipped. */
+  @media (min-width: 900px) and (max-height: 780px) {
+    .hero-copy {
+      gap: 1rem;
+      padding-top: calc(var(--nav-h) + 0.75rem);
+    }
+    .hero-headline {
+      max-width: 40rem;
+    }
+    .hero-subhead {
+      margin-top: 0.75rem;
+    }
+    .hero-lede {
+      margin-top: 0.875rem;
+      font-size: 0.9375rem;
+      line-height: 1.55;
+    }
+    .hero-actions {
+      margin-top: 1.25rem;
+    }
+  }
+
+  /* --- Telemetry --- */
+  .hero-telemetry {
+    align-self: end;
+  }
+
+  .hero-telemetry-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.625rem;
+  }
+
+  .hero-readout {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+    background:
+      linear-gradient(
+        180deg,
+        color-mix(in oklab, var(--color-panel) 62%, transparent),
+        color-mix(in oklab, var(--color-hull) 88%, transparent)
+      );
+    backdrop-filter: blur(10px);
+  }
+
+  @media (min-width: 640px) {
+    .hero-readout {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .hero-field {
+    padding: 0.875rem 1.125rem;
+    border-top: 1px solid var(--color-rule);
+    border-left: 1px solid var(--color-rule);
+    min-width: 0;
+  }
+  .hero-field:nth-child(-n + 2) {
+    border-top: 0;
+  }
+  .hero-field:nth-child(odd) {
+    border-left: 0;
+  }
+  @media (min-width: 640px) {
+    .hero-field {
+      border-top: 0;
+      border-left: 1px solid var(--color-rule);
+    }
+    .hero-field:first-child {
+      border-left: 0;
+    }
+  }
+
+  .hero-field dt {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    line-height: 1.2;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-ink-mute);
+  }
+
+  .hero-field-idx {
+    color: var(--color-ink-faint);
+    letter-spacing: 0.08em;
+  }
+
+  .hero-field dd {
+    margin: 0.5rem 0 0;
+    font-family: var(--font-mono);
+    font-size: clamp(0.8125rem, 0.72rem + 0.4vw, 1rem);
+    line-height: 1.15;
+    color: var(--color-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: clip;
+    min-inline-size: 9ch;
+  }
+
+  .hero-field-phase {
+    color: var(--color-cyan);
+    font-size: clamp(0.75rem, 0.66rem + 0.35vw, 0.875rem) !important;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: normal !important;
+  }
+
+  .hero-field-vel {
+    color: var(--color-violet-glow);
+  }
+
+  .hero-progress {
+    position: relative;
+    margin-top: 0.75rem;
+    height: 1px;
+    width: 100%;
+    background: var(--color-rule);
+    overflow: hidden;
+  }
+  .hero-progress span {
+    position: absolute;
+    inset: 0;
+    transform: scaleX(0);
+    transform-origin: left center;
+    background: linear-gradient(90deg, var(--color-violet-deep), var(--color-cyan));
+    will-change: transform;
+  }
+
+  /* --- Scroll cue --- */
+  .hero-scroll-cue {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    flex: none;
+  }
+
+  .hero-scroll-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-ink-faint);
+  }
+
+  .hero-scroll-track {
+    position: relative;
+    display: block;
+    width: 1px;
+    height: 26px;
+    background: linear-gradient(to bottom, var(--color-rule-bright), transparent);
+    overflow: hidden;
+  }
+
+  .hero-scroll-dot {
+    position: absolute;
+    top: 0;
+    left: -1px;
+    width: 3px;
+    height: 7px;
+    border-radius: 2px;
+    background: var(--color-cyan);
+    animation: hero-scroll-run 2.2s var(--ease-in-out-quint) infinite;
+  }
+
+  @keyframes hero-scroll-run {
+    0% {
+      transform: translateY(-8px);
+      opacity: 0;
+    }
+    35% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(26px);
+      opacity: 0;
+    }
+  }
+
+  /* Once the flight is under way the cue has done its job. */
+  [data-orbital-hero]:not([data-phase='ascent']) .hero-scroll-cue {
+    opacity: 0;
+    transition: opacity 0.6s var(--ease-out-expo);
+    pointer-events: none;
+  }
+
+  @media (max-width: 480px) {
+    .hero-scroll-label {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-scroll-dot {
+      animation: none;
+      opacity: 0.7;
+      transform: translateY(9px);
+    }
+    .hero-fallback {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  /* The three.js scene lives in its own chunk and is fetched lazily, so a
+     visitor who never sees the hero never pays for it — and a chunk that
+     fails to load simply leaves the SVG scene in place. */
+  (async () => {
+    try {
+      if (!document.querySelector('[data-orbital-hero]')) return;
+      const mod = await import('../scripts/orbital-hero');
+      mod.initOrbitalHero();
+    } catch {
+      /* Fallback stays. Nothing else to do. */
+    }
+  })();
+</script>

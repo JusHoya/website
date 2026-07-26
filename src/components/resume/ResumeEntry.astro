@@ -1,0 +1,67 @@
+---
+/* A compact two-line entry: title (left) and a mono meta value (right), with an
+   optional subtitle and note beneath. Used for education, skills, and the
+   selected public repositories.
+
+   When `metaHref` is set the meta becomes the link, and its own URL is
+   suppressed from the print append (global.css appends the href of every http
+   link) because the visible text is already that URL. */
+interface Props {
+  title: string;
+  subtitle?: string;
+  meta?: string;
+  metaHref?: string;
+  note?: string;
+}
+
+const { title, subtitle, meta, metaHref, note } = Astro.props;
+---
+
+<div class="print-avoid-break">
+  <div class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+    <h3 class="text-[0.95rem] leading-snug font-semibold text-[var(--color-ink)]">
+      {title}
+      {
+        subtitle && (
+          <span class="font-normal text-[var(--color-ink-mute)]">
+            {' · '}
+            {subtitle}
+          </span>
+        )
+      }
+    </h3>
+
+    {
+      meta &&
+        (metaHref ? (
+          <a
+            href={metaHref}
+            rel="noopener"
+            target="_blank"
+            class="self-href link-underline tnum shrink-0 font-[family-name:var(--font-mono)] text-[0.7rem] tracking-[0.04em] text-[var(--color-ink-mute)] hover:text-[var(--color-ink)]"
+          >
+            {meta}
+            <span aria-hidden="true" class="no-print text-[var(--color-ink-faint)]">
+              {' ↗'}
+            </span>
+          </a>
+        ) : (
+          <p class="tnum shrink-0 font-[family-name:var(--font-mono)] text-[0.7rem] tracking-[0.06em] text-[var(--color-ink-mute)]">
+            {meta}
+          </p>
+        ))
+    }
+  </div>
+
+  {note && <p class="mt-1.5 text-[0.855rem] leading-relaxed">{note}</p>}
+</div>
+
+<style>
+  @media print {
+    /* global.css appends " (href)" after every external link. For these the
+       visible text is already the URL, so the append would double it. */
+    .self-href::after {
+      content: none !important;
+    }
+  }
+</style>

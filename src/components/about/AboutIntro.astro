@@ -1,0 +1,195 @@
+---
+/* The argument. Everything else on the site is evidence; this page states the
+   case. No photograph exists, so the page is carried typographically: a display
+   headline, a single reading column, and a mono spec block standing in for the
+   portrait. */
+import { site, clearance } from '@/data/site';
+import { url } from '@/lib/url';
+
+/* The "portrait" — an instrument readout rather than a headshot. Every row is
+   drawn from the data spine or from a fact already carried in it. */
+const spec = [
+  { label: 'Role', value: site.role },
+  { label: 'Organization', value: site.org },
+  { label: 'Based', value: site.location },
+  { label: 'Clearance', value: clearance },
+  { label: 'At Boeing since', value: 'May 2018' },
+  { label: 'AI-native since', value: 'April 2025' },
+  { label: 'Current research', value: 'Formal verification in LEAN' },
+];
+---
+
+<section class="shell pt-20 pb-24 md:pt-28 md:pb-32" aria-labelledby="about-title">
+  <header class="max-w-5xl" data-reveal>
+    <p class="eyebrow">About</p>
+    <h1 id="about-title" class="mt-7 text-display text-[var(--color-ink)]">
+      Build the instrument, then trust the number.
+    </h1>
+    <p class="measure mt-8 text-lg leading-relaxed text-[var(--color-ink-dim)] md:text-xl">
+      Eight years of guidance, navigation and control across five flight and defense programs.
+      A practice rebuilt around orchestrated agents in April 2025. And a research direction
+      chosen because it is the thing that actually gates learned components flying.
+    </p>
+  </header>
+
+  <div class="mt-16 grid gap-x-12 gap-y-14 md:mt-24 md:grid-cols-12">
+    <!-- Spec block: stands in for the portrait -->
+    <aside
+      class="md:col-span-4 md:col-start-9 md:row-start-1"
+      aria-label="Profile summary"
+      data-reveal
+      style="--reveal-delay: 120ms"
+    >
+      <div class="md:sticky md:top-[calc(var(--nav-h)+2rem)]">
+        <div class="panel p-6 md:p-7" data-ticks>
+          <div class="grid-field pointer-events-none absolute inset-0 opacity-[0.4]"></div>
+          <div class="relative">
+            <p class="eyebrow">Profile</p>
+            <p
+              class="mt-5 font-[family-name:var(--font-display)] text-2xl font-semibold tracking-tight text-[var(--color-ink)]"
+            >
+              {site.name}
+            </p>
+            <hr class="rule my-6" />
+            <dl class="divide-y divide-[var(--color-rule)]">
+              {
+                spec.map((row) => (
+                  <div class="py-3.5 first:pt-0 last:pb-0">
+                    <dt class="eyebrow eyebrow-plain !text-[0.625rem] text-[var(--color-ink-faint)]">
+                      {row.label}
+                    </dt>
+                    <dd class="mt-1.5 text-[0.9375rem] leading-snug text-[var(--color-ink)]">
+                      {row.value}
+                    </dd>
+                  </div>
+                ))
+              }
+            </dl>
+          </div>
+        </div>
+
+        <p class="mt-5 text-xs leading-relaxed text-[var(--color-ink-faint)]">
+          Program names are the ones listed on his own résumé. Nothing proprietary,
+          export-controlled, or classified appears on this site.
+        </p>
+      </div>
+    </aside>
+
+    <!-- The essay -->
+    <div class="md:col-span-7 md:col-start-1 md:row-start-1" data-reveal>
+      <div
+        class="max-w-[38rem] space-y-6 text-[1.0625rem] leading-[1.75] text-[var(--color-ink-dim)] md:text-[1.125rem]"
+      >
+        <p class="text-[1.1875rem] leading-[1.7] text-[var(--color-ink)] md:text-[1.3125rem]">
+          Melvin Hoyer III joined Boeing in May 2018 on GBSD and was made Responsible Engineer
+          for the Guidance &amp; Control subsystem, the Inertial Measurement Unit, and the rate
+          and velocity sub-components. The job required numbers the available software would not
+          produce. So he wrote them — a C++ sensor-dynamics model, MATLAB gravity-anomaly and
+          processor-throughput analyses, a latency analysis. That is the first appearance of a
+          habit that has not changed since: when the commercial tool runs out, build the
+          instrument yourself.
+        </p>
+
+        <p>
+          The pattern held as the programs got larger. Named GN&amp;C lead on OPIR in 2019, he
+          delivered the product set that carried a Systems Requirements Review — initial error
+          budgets, states-and-modes definitions, vehicle and payload coordinate frames,
+          architecture diagrams — and built the tooling alongside it in Python and MATLAB:
+          solar-array sizing, a trajectory analysis suite, coordinate-frame definition. On the
+          Space Launch
+          System, as Responsible Engineer for the Electro-Mechanical Actuation System, the
+          instrument he had to build was an argument. A development test failed. He led the Root
+          Cause Corrective Action, performed the actuation-engagement analysis, resolved the
+          hardware non-compliances, presented to the Independent Review Team, and secured NASA
+          concurrence to proceed on development-test values and restart testing. Nobody concedes
+          that on rhetoric.
+        </p>
+
+        <p>
+          Since June 2024 he has been lead GN&amp;C systems engineer on KESTRAL, responsible for
+          flight-software and navigation-algorithm development: two GN&amp;C code releases, a
+          ground-command emulator, 6-DOF guidance test cases, and the lead GN&amp;C role in
+          formal qualification and hardware-in-the-loop. He also ran an IMU trade study that
+          required international supplier collaboration, and presented the result to the
+          company's chief technology officer, where it influenced enterprise procurement
+          strategy. A trade study is the purest form of the habit. You cannot choose the sensor
+          until you can state, in units, what each candidate costs you.
+        </p>
+      </div>
+
+      <aside class="my-12 border-y border-[var(--color-rule)] py-8 md:my-14">
+        <p
+          class="max-w-[34rem] font-[family-name:var(--font-display)] text-2xl leading-[1.25] font-semibold tracking-tight text-balance text-[var(--color-ink)] md:text-[2rem]"
+        >
+          An answer you cannot derive is an answer you cannot defend.
+        </p>
+      </aside>
+
+      <div
+        class="max-w-[38rem] space-y-6 text-[1.0625rem] leading-[1.75] text-[var(--color-ink-dim)] md:text-[1.125rem]"
+      >
+        <p>
+          In April 2025 he did something less common than adopting a tool. He rebuilt the
+          practice around it. Instead of bolting AI onto an existing workflow, he treated
+          AI-native operation as the baseline and re-derived the workflow from there: a
+          25-agent, 68-skill orchestration framework governed by rules that read like systems
+          engineering because they are. Units stay atomic and single-purpose — no skill that
+          tries to do everything. Scan for an existing capability before authoring a new one.
+          Every unit emits structured status while it runs, so the execution stays auditable.
+          Nothing hardcodes a dependency on one model or vendor. He has briefed enterprise
+          leadership on what agentic engineering actually demands.
+        </p>
+
+        <p>
+          The systems that came out of that pivot are on this site, and they are worth reading
+          for how they report themselves as much as for what they do. <a
+            href={url('/work/star-reacher')}
+            class="link-underline text-[var(--color-ink)]">star_reacher</a
+          >, a six-degree-of-freedom simulator written from an empty repository, gates its own
+          logs on SHA-256 identity with no tolerance — and publishes an honest status against
+          each of its eight phase gates, including a Phase 6 entry recording that an internal
+          evidence audit found five of its ten criteria weaker than their wording implied. Its
+          release tag is still unpushed on purpose. <a
+            href={url('/work/hypocamp')}
+            class="link-underline text-[var(--color-ink)]">hypoCamp</a
+          >, an agent memory built as a cited wiki rather than a chat log, publishes the
+          retrieval rung it has deliberately not built. Publishing your own unmet gates is the
+          only thing that makes the met ones worth anything.
+        </p>
+
+        <p>
+          Throughput was never the hard part. Admissibility is. A learned component can pass a
+          million Monte Carlo runs and still carry no proof of what it will do on the run that
+          matters, and a good average is not an argument a certification authority accepts. That
+          is the real gate on AI in flight-critical systems, and it is where the research now
+          sits: formal verification in the LEAN proof language as a route to provable safety for
+          autonomous and learned components. It is early work. He labels it early work.
+        </p>
+      </div>
+
+      <div class="mt-12 max-w-[38rem] border-t border-[var(--color-rule)] pt-8 md:mt-14">
+        <p
+          class="font-[family-name:var(--font-display)] text-xl leading-[1.3] font-semibold tracking-tight text-balance text-[var(--color-ink)] md:text-[1.625rem]"
+        >
+          Two threads, one person. The engineer who would not accept a navigation number he
+          could not derive is the same one who will not accept a learned controller he cannot
+          bound.
+        </p>
+        <p class="mt-5 text-[1.0625rem] leading-[1.75] text-[var(--color-ink-mute)]">
+          The instrument changes — a sensor-dynamics model, then a six-degree-of-freedom
+          simulator, then a proof. The standard behind it does not.
+        </p>
+      </div>
+
+      <p class="mt-10">
+        <a
+          href={url('/work')}
+          class="link-underline inline-flex items-center gap-2 text-sm text-[var(--color-ink)]"
+        >
+          The evidence is in the work
+          <span aria-hidden="true" class="text-[var(--color-ink-faint)]">→</span>
+        </a>
+      </p>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,122 @@
+---
+title: 'pi_boy'
+tagline: 'Autonomous optical navigation for rendezvous and docking, running on commodity edge hardware'
+kind: 'instrument'
+role: 'Author; concept and verification design'
+period: '2026 — present'
+year: 2026
+status: 'In development'
+summary: >-
+  A proof-of-concept for autonomous GN&C optical navigation running entirely on a
+  commodity Raspberry Pi 5 with an AI accelerator module: an onboard open-source
+  computer-vision model performing real-time target recognition and pose
+  estimation for a simulated rendezvous and docking maneuver. The simulation
+  substrate and the aarch64 install path are prepared and CI-proven; the hardware
+  is not yet in hand, and nothing has been measured on it.
+domains:
+  - 'Guidance, Navigation & Control'
+  - 'Optical navigation'
+  - 'Edge compute'
+  - 'Rendezvous & docking'
+stack:
+  - 'Raspberry Pi 5'
+  - 'AI accelerator HAT'
+  - 'Computer vision'
+  - 'Python'
+  - 'star_reacher'
+metrics:
+  - value: 'Pi 5 + HAT'
+    label: 'Hardware baseline'
+    note: 'A commodity Raspberry Pi 5 with an AI accelerator module; no flight-grade avionics'
+  - value: 'aarch64'
+    label: 'Install path already proven in CI'
+    note: 'The star_reacher core builds and its acceptance smoke tier passes on an ARM64 leg today'
+  - value: 'Simulated'
+    label: 'Rendezvous & docking demonstration'
+    note: 'No hardware-in-the-loop run and no flight result is claimed'
+repo: 'https://github.com/JusHoya/pi_boy'
+featured: false
+order: 6
+provenance: 'public-repo'
+draft: false
+---
+
+In-space servicing — refueling, assembly, and repair of orbital assets — is
+gated less by propulsion than by relative navigation. A servicer has to find a
+client vehicle, recognize it, estimate its pose and rates continuously, and close
+on a docking interface, often without a cooperative target and without a ground
+operator in the loop. That estimate has to be produced onboard,
+in real time, inside a power and mass budget.
+
+pi_boy asks how far down the cost curve that capability can be pushed. The seed
+concept is direct: get a local model running on a Raspberry Pi and tune it
+specifically to act as a spacecraft GN&C node. The demonstration target is a
+simulated rendezvous and docking maneuver, with the longer-term vision pointed at
+autonomous in-space servicing.
+
+## The idea: move the inference onboard, then instrument it honestly
+
+The interesting constraint is not accuracy in isolation. It is accuracy under
+the resource envelope of commercial hardware anyone can buy off a shelf.
+
+The hardware baseline pairs a Raspberry Pi 5 with an AI accelerator HAT so an
+open-source computer-vision model can run locally for target recognition and pose
+estimation, rather than calling a hosted model over a link that a spacecraft does
+not have. That reframes the model as an embedded flight element instead of a
+cloud service, and it changes which questions matter: not only how good the pose
+estimate is, but what it costs in milliseconds, watts, and memory to produce, and
+what it does when the target leaves the frame.
+
+That is why the verification plan is specified before the hardware arrives. The
+pipeline is test-driven, run on fixed seeds so every result is reproducible, and
+exercised deliberately at boundary cases rather than only in the nominal regime.
+Inference timings, resource utilization, and navigation state estimates are all
+logged, which is what makes later optimization an engineering exercise instead of
+guesswork. A demonstration that only shows the happy path tells you nothing about
+whether the node degrades gracefully, and degradation behavior is the entire
+question for an autonomous navigation element.
+
+## The substrate is already built
+
+pi_boy does not need to build its own truth model, because star_reacher is that
+model and was built with this dependency in view.
+
+The simulator's Phase 5 closed with a documented Raspberry Pi 5 bring-up
+procedure that takes a bare Pi OS image to an installed, verified `star` CLI, and
+with an aarch64 install path proven in continuous integration. Phase 6 delivered
+exactly the surfaces this project consumes: a seeded sensor suite, a uniform
+C++/Python GN&C plugin interface, and a stepping API whose stepped runs hash
+identically to batch runs, so a control loop driven one period at a time produces
+the same log as a batch propagation by construction. Phase 7 added the in-the-loop
+learned-controller path — an ONNX model running on CPU as a live GN&C component,
+proven live by a differential check rather than by the loop merely settling.
+
+So the seam a learned navigation component plugs into has already been exercised,
+on x86-64, with the evidence published. What remains is to put a real perception
+model behind it and run the whole thing on the target silicon.
+
+## What is not yet proven
+
+Almost all of it, and the record should say so plainly.
+
+There is no Raspberry Pi 5 on the bench. Nothing in this project has been
+measured on the target hardware: no inference latency, no pose-estimation error,
+no closed rendezvous loop, no resource-utilization figure. Every Pi 5 number in
+the surrounding work is currently either a target or a proxy. The simulator's Pi 5 gates — a
+multi-day cislunar transfer under 60 s of wall time on a single core, the ascent
+mission at 100× real time or better, the log writer at 50 MB/s or better, the full
+acceptance suite inside ten minutes — are stated as binding gates precisely
+because they have not been discharged, and an architecture-matched ARM64 CI leg
+gates them in the interim while being labelled a proxy every time it is cited.
+
+That is the deliberate arrangement between the two projects. star_reacher's
+deferred Pi 5 evidence does not sit in a risk register as an open-ended worry; it
+sits on a dated pre-release checklist, shipped as a one-command procedure with
+pinned inputs and expected values, and it closes when this project's hardware
+arrives. The first three steps of that checklist are the bring-up procedure for
+this machine.
+
+The honest status of pi_boy today is therefore: a specified concept with a
+verification plan, a proven install path, and a prepared simulation substrate.
+Not a demonstration. When there are numbers, they will be measured on the Pi 5,
+and they will be published whether or not they are flattering.

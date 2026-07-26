@@ -1,0 +1,49 @@
+---
+/**
+ * Section index for a long piece. Built from the headings Astro already
+ * extracts at build time — no JS, no scroll-spy, no runtime cost.
+ */
+interface Heading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  headings: Heading[];
+  class?: string;
+}
+
+const { headings, class: className = '' } = Astro.props;
+
+const sections = headings.filter((h) => h.depth === 2);
+---
+
+{
+  sections.length > 2 && (
+    <nav
+      aria-label="Sections in this piece"
+      class:list={['border-l border-[var(--color-rule)] pl-5', className]}
+    >
+      <p class="eyebrow eyebrow-plain text-[var(--color-ink-faint)]">Sections</p>
+      <ol class="mt-5 space-y-3.5">
+        {sections.map((section, i) => (
+          <li class="flex gap-3">
+            <span
+              aria-hidden="true"
+              class="mt-0.5 font-[family-name:var(--font-mono)] text-[0.65rem] text-[var(--color-ink-faint)] tabular-nums"
+            >
+              {String(i + 1).padStart(2, '0')}
+            </span>
+            <a
+              href={`#${section.slug}`}
+              class="text-[0.8125rem] leading-snug text-[var(--color-ink-mute)] transition-colors hover:text-[var(--color-violet-glow)]"
+            >
+              {section.text}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}

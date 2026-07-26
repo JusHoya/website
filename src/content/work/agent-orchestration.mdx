@@ -1,0 +1,156 @@
+---
+title: 'Agent Orchestration Framework'
+tagline: 'One orchestrator, a board of captains, and an iron law against implementing'
+kind: 'instrument'
+org: 'Independent'
+role: 'Architect'
+period: '2025 — Present'
+year: 2025
+status: 'Active'
+summary: 'A proprietary multi-agent framework of 25 agents and 68 skills, packaged as a portable agent brain that is grafted onto host projects rather than rebuilt per repository. One orchestrator sits over a board of eight skill-area captains, and the governing rule is that the orchestrator delegates and never implements. This is the practice underneath the other independent systems on this site.'
+domains:
+  - 'Multi-agent systems'
+  - 'AI-native engineering practice'
+  - 'Developer tooling'
+stack:
+  - 'Claude Code'
+  - 'Git / submodules'
+  - 'Markdown + YAML'
+  - 'Obsidian'
+  - 'Windows desktop (Electron-class dashboard)'
+metrics:
+  - value: '25'
+    label: 'Specialist agents'
+    note: 'Built from April 2025 onward'
+  - value: '68'
+    label: 'Skills'
+    note: 'Migrated to a flat namespace for tool discovery'
+  - value: '8'
+    label: 'Board captains'
+    note: 'Engineering, coding, design, marketing, finance, research, publishing, devops'
+  - value: '3'
+    label: 'Repos on a byte-identical brain'
+    note: 'Verified by cmp and SHA-256 — the duplication debt that forced vendoring'
+featured: false
+order: 8
+provenance: 'personal'
+draft: false
+---
+
+## The practice underneath the other systems
+
+In April 2025 Hoyer established an AI-native baseline for his engineering work
+and started building the machinery to support it. What came out of that is a
+proprietary orchestration framework of 25 agents and 68 skills, and it is not a
+side project sitting next to the rest of the portfolio. It is how the rest of the
+portfolio gets built. The lunar fleet-management suite, the intelligence
+dashboard, the agent-memory brain, and the six-degree-of-freedom simulator were
+all developed by orchestrated agent teams working a phased specification with a
+red-team review gating each phase.
+
+That makes the framework the most load-bearing item here and the one with the
+least visible output. It is worth documenting on its own terms.
+
+## The portable unit
+
+The framework is built around an `agent_space` unit: a portable agent brain
+developed once and grafted onto host projects rather than rebuilt per repository.
+The unit carries the roster of specialist agents, their skills, and the rules —
+constitution and memory — that govern them.
+
+It originated in a multi-domain personal monorepo organized into domain boards:
+AI and machine learning, astrodynamics, astrophysics, fluid mechanics, fusion
+energy, guidance and control, home IoT, programming, and a skills board. Each
+board is a hub into that domain's work, and the skills board is where the
+reusable library lives.
+
+The roster was stood up broadly rather than narrowly. A single build session
+produced an agent manager, a reverse engineer, a memory manager, a technical
+writer, a research engineer, an optimization engineer, a marketing agent, a
+newsletter editor, a physicist specializing in nuclear fusion, a
+multi-discipline aerospace engineer spanning GN&C, electrical, mechanical, and
+aerodynamics, a systems engineer, a financial manager, and a
+modeling-and-simulation engineer.
+
+## Orchestrator over a board of captains
+
+The control model is hierarchical and fixed. A single orchestrator sits at the
+top and oversees all sub-agent tasking; it never surrenders that role. Beneath it
+is a board of eight captains, each owning a core skill area — engineering,
+coding, design, marketing, finance, research, publishing, and devops. Every
+further task agent and every skill is spawned from those captains rather than
+summoned ad hoc by whoever needs one.
+
+The structure exists to make delegation legible. Work has an owner, an owner has
+a captain, and the captain answers to one coordinator. It also makes the
+framework's central discipline enforceable.
+
+## The iron law of delegation
+
+**The orchestrator delegates and never implements.** This is stated as a law
+rather than a preference because it was learned from a specific failure.
+
+On one run, the team lead took over a task and continued through an entire phase
+of implementation, stepping straight over the architect it had assigned. The
+recorded reaction was categorical: this can never happen, the lead is too
+expensive. The corrective was a strategy that holds each worker on its assigned
+task until that task completes successfully, so control returns to the lead
+rather than the lead absorbing the work.
+
+The cost argument is what gives the rule teeth. Model tier and effort are treated
+as deliberate cost dials, set per role instead of uniformly: the lead runs on a
+capable top tier with its effort capped, because coordination is reasoning-heavy
+but should be bounded, while every other agent runs on the cheapest model that
+clears its own bar — a coding agent and a technical-writing agent do not need the
+same model. Under that arrangement, a lead that implements inverts the entire
+cost model. It is a budget failure, not a style complaint.
+
+## What the framework got wrong, and fixed
+
+Three operating decisions came out of running it, and each started as a defect.
+
+**Duplication debt.** The project's own standard prescribed planting the shared
+unit as a git submodule so consumers track one upstream. In practice the copy
+path was taken, and the shared `agent_space/CLAUDE.md` was found byte-for-byte
+identical across three sibling repositories — verified by `cmp`, matching at
+7,704 bytes with an identical SHA-256 digest. A framework propagated by verbatim
+copy accrues debt because fixes never propagate. The lesson is to vendor it as
+one upstream submodule or package.
+
+**Flat skill namespace.** Skills were migrated out of nested category folders
+into a flat namespace, because the tooling could not reliably discover them
+otherwise. Organizing for human browsing had broken machine retrieval.
+
+**Session hygiene.** Two practices were adopted mid-flight and generalize: work
+in a new branch per session and merge on checkout, so agents developing in
+parallel do not collide; and persist the state of a dynamic workflow, so a
+session can be resumed without re-deriving context or burning tokens on a hung
+orchestrator.
+
+## The visualization layer
+
+The framework's operator surface is a Windows desktop dashboard, intended to
+replace a conventional AI-coding IDE as the entry point to the work. It renders
+the codebase as a top-down real-time-strategy map, populated with sprites for
+live agents working tasks, and unifies the agent swarm, an interactive terminal,
+the code under development, project memory, and the telemetry needed to debug
+agent behavior in one window. The presentation deliberately mirrors the
+underlying agent terminal, so an operator can drill from the map into any single
+agent's workflow while the orchestrator keeps the swarm coordinated.
+
+It treats memory as a first-class product surface, standing up a wiki inside the
+project folder as the agents' shared, compounding memory — the same model that
+hypoCamp formalizes.
+
+The operator-facing persona is deliberately opinionated, with a configurable
+brashness parameter and explicit guardrails: no rule-breaking, no shortcuts, and
+no major action without permission.
+
+## Status
+
+Active, and a practice rather than a product. There is no package to install and
+no release to point at; the reusable unit is still propagated by copy, which is
+the acknowledged debt above. The framework has been presented in internal
+AI-integration briefings whose planned demonstrations spanned orchestration
+itself, physics derivation and knowledge distillation, fusion and
+mission-planning simulation, and automated whitepaper generation.

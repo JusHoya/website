@@ -1,0 +1,71 @@
+---
+/* Document header. Identity comes from src/data/site.ts so the résumé can never
+   drift from the rest of the site.
+
+   Print note: mailto: links are left as plain text because the print stylesheet
+   only appends the href of http(s) links — so "LinkedIn" and "GitHub" resolve to
+   their full URLs on paper while the address stays readable. */
+import { clearance, site } from '@/data/site';
+---
+
+<header class="print-avoid-break">
+  <h1 class="text-[clamp(1.9rem,1.2rem+2.2vw,2.75rem)] leading-[1.04] tracking-[-0.025em]">
+    {site.name}
+  </h1>
+
+  <p
+    class="mt-2.5 font-[family-name:var(--font-mono)] text-[0.72rem] tracking-[0.16em] text-[var(--color-violet-glow)] uppercase"
+  >
+    {site.role} · {site.org}
+  </p>
+
+  <ul class="contact mt-5 text-[0.83rem] leading-relaxed text-[var(--color-ink-dim)]">
+    <li>{site.location}</li>
+    <li>
+      <a href={`mailto:${site.email}`} class="link-underline hover:text-[var(--color-ink)]">
+        {site.email}
+      </a>
+    </li>
+    <li>
+      <a
+        href={site.linkedin}
+        rel="me noopener"
+        target="_blank"
+        class="link-underline hover:text-[var(--color-ink)]"
+      >
+        LinkedIn
+      </a>
+    </li>
+    <li>
+      <a
+        href={site.github}
+        rel="me noopener"
+        target="_blank"
+        class="link-underline hover:text-[var(--color-ink)]"
+      >
+        GitHub
+      </a>
+    </li>
+    <li>
+      <span class="text-[var(--color-ink-mute)]">Clearance</span>
+      {' '}{clearance}
+    </li>
+  </ul>
+</header>
+
+<style>
+  /* A single wrapping run separated by middots — denser than a stack of rows and
+     it survives the print stylesheet, which drops backgrounds but keeps text. */
+  .contact {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    row-gap: 0.35rem;
+  }
+
+  .contact li + li::before {
+    content: '·';
+    padding-inline: 0.7rem;
+    color: var(--color-ink-faint);
+  }
+</style>

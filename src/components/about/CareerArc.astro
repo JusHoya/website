@@ -1,0 +1,148 @@
+---
+/* Career arc — the `timeline` export rendered as a vertical trajectory:
+   hairline spine, year markers on the axis, program / role / period / points. */
+import { timeline } from '@/data/site';
+import { url } from '@/lib/url';
+
+/* Timeline entries that have a full case study on /work. Entries without one
+   simply render without a link. */
+const caseStudy: Record<string, string> = {
+  kestral: 'kestral',
+  sls: 'sls-emas',
+  opir: 'opir-hawkeye',
+  gbsd: 'gbsd',
+};
+
+const entries = timeline.map((entry, i) => ({
+  ...entry,
+  /* The year rail is an axis, not a repeated label: print a year only when it
+     changes. Each entry still carries its own full period. */
+  showYear: i === 0 || timeline[i - 1].year !== entry.year,
+  isCurrent: i === 0,
+  isLast: i === timeline.length - 1,
+  href: caseStudy[entry.id] ? url(`/work/${caseStudy[entry.id]}`) : null,
+}));
+---
+
+<section class="section shell" id="career" aria-labelledby="career-title">
+  <header class="max-w-3xl" data-reveal>
+    <p class="eyebrow">Career arc</p>
+    <h2 id="career-title" class="mt-6 text-display-sm text-[var(--color-ink)]">
+      Subsystem, then system, then program.
+    </h2>
+    <p class="mt-6 max-w-xl leading-relaxed text-[var(--color-ink-mute)]">
+      Reverse chronological. Program names are the ones listed on his own résumé; the
+      responsibilities are the ones he held.
+    </p>
+  </header>
+
+  <ol class="mt-14 md:mt-20">
+    {
+      entries.map((entry, i) => (
+        <li
+          class="grid grid-cols-[2.75rem_1px_1fr] gap-x-4 md:grid-cols-[6.5rem_1px_1fr] md:gap-x-10"
+          data-reveal
+          style={`--reveal-delay: ${Math.min(i * 70, 350)}ms`}
+        >
+          <div class="flex justify-end pt-0.5">
+            {entry.showYear && (
+              <span class="eyebrow eyebrow-plain tnum text-[var(--color-ink-faint)]">
+                {entry.year}
+              </span>
+            )}
+          </div>
+
+          <div class="relative" aria-hidden="true">
+            <span class:list={['spine', entry.isLast && 'spine-last']} />
+            <span class:list={['node', entry.isCurrent && 'node-current']} />
+          </div>
+
+          <div class:list={['min-w-0', entry.isLast ? 'pb-2' : 'pb-14 md:pb-20']}>
+            <p class="eyebrow eyebrow-plain text-[var(--color-ink-faint)]">{entry.org}</p>
+
+            <h3 class="mt-3 text-2xl leading-tight text-[var(--color-ink)] md:text-[1.75rem]">
+              {entry.program}
+            </h3>
+
+            <p class="mt-2 text-[0.9375rem] leading-snug text-[var(--color-ink-dim)]">
+              {entry.title}
+            </p>
+
+            <p class="mt-3">
+              <span class="eyebrow eyebrow-plain tnum text-[var(--color-ink-mute)]">
+                {entry.period}
+              </span>
+            </p>
+
+            <ul class="mt-6 space-y-3.5">
+              {entry.points.map((point) => (
+                <li class="relative pl-6 text-[0.9375rem] leading-relaxed text-[var(--color-ink-dim)]">
+                  <span class="tick" aria-hidden="true" />
+                  {point}
+                </li>
+              ))}
+            </ul>
+
+            {entry.href && (
+              <p class="mt-6">
+                <a
+                  href={entry.href}
+                  class="link-underline inline-flex items-center gap-2 text-sm text-[var(--color-ink)]"
+                >
+                  Case study
+                  <span aria-hidden="true" class="text-[var(--color-ink-faint)]">
+                    →
+                  </span>
+                </a>
+              </p>
+            )}
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+</section>
+
+<style>
+  /* The spine: one hairline running the full height of each entry, fading out
+     under the last one so the trajectory ends rather than stops. */
+  .spine {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 1px;
+    background: var(--color-rule);
+  }
+
+  .spine-last {
+    background: linear-gradient(to bottom, var(--color-rule), transparent 65%);
+  }
+
+  .node {
+    position: absolute;
+    top: 0.3rem;
+    left: 50%;
+    width: 9px;
+    height: 9px;
+    transform: translateX(-50%);
+    border: 1px solid var(--color-violet);
+    border-radius: 999px;
+    background: var(--color-void);
+  }
+
+  /* The current post gets the filled marker. */
+  .node-current {
+    background: var(--color-violet);
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-violet) 16%, transparent);
+  }
+
+  /* Hairline bullets, matching the rule vocabulary rather than adding a glyph. */
+  .tick {
+    position: absolute;
+    top: 0.72em;
+    left: 0;
+    width: 0.75rem;
+    height: 1px;
+    background: var(--color-rule-bright);
+  }
+</style>

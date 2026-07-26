@@ -1,0 +1,101 @@
+---
+title: 'OPIR / HAWKEYE — GN&C Lead'
+tagline: 'Named GN&C lead on a missile-warning satellite constellation, from requirements decomposition to a passed review'
+kind: 'program'
+org: 'The Boeing Company'
+role: 'Systems Engineering GN&C Lead'
+period: 'Oct 2019 — Oct 2020'
+year: 2019
+status: 'Delivered'
+summary: >-
+  Named Systems Engineering GN&C lead for a proposed missile-warning satellite
+  constellation. He decomposed requirements across attitude and orbit control, command
+  and control, and fault modes and autonomy, and delivered the GN&C product set —
+  error budgets, states and modes, coordinate frames, architecture diagrams,
+  preliminary analysis — behind a successful Systems Requirements Review, then the
+  equivalent package for a successful design review on HAWKEYE.
+domains:
+  - 'Attitude & orbit control'
+  - 'Requirements decomposition'
+  - 'Error budgets'
+  - 'Coordinate frames'
+stack:
+  - 'Python'
+  - 'MATLAB'
+  - 'Simulink'
+  - 'Architecture definition'
+metrics:
+  - value: 'SRR'
+    label: 'Passed with the customer'
+    note: 'Full GN&C product set delivered'
+  - value: 'PDR'
+    label: 'Passed on HAWKEYE'
+    note: 'States and modes, coordinate frames, architecture, analysis'
+  - value: 'Lead'
+    label: 'Named GN&C role'
+    note: 'Seventeen months after joining Boeing'
+featured: false
+order: 12
+provenance: 'resume'
+---
+
+## Named lead at seventeen months
+
+In October 2019, seventeen months after starting at Boeing, Hoyer was named Systems
+Engineering GN&C lead for a proposed missile-warning satellite constellation. Being the named lead on a discipline this early is unusual, and it
+carries a specific exposure: on a proposal-stage program there is no inherited
+architecture to defend behind. The GN&C position is whatever the GN&C lead writes
+down.
+
+## Deciding what the vehicle has to be able to do
+
+The first half of the job was requirements. He developed and decomposed the
+requirements applicable to attitude and orbit control, to command and control, and to
+fault modes and autonomy — three areas that decide, respectively, how the vehicle
+points and where it goes, how the ground talks to it, and what it does when nobody
+is talking to it at all.
+
+Fault modes and autonomy is the one that separates senior work from junior work.
+Nominal behavior is comparatively easy to specify because everyone can picture it.
+Specifying what the spacecraft must do when a sensor lies, a mode transition arrives
+at the wrong moment, or contact is lost requires deciding in advance which failures
+the vehicle is allowed to have — and writing those decisions down early enough that
+the architecture can still absorb them.
+
+## The product set behind a passed review
+
+A Systems Requirements Review is where a customer decides whether a program
+understands its own problem. The GN&C portion of that decision rested on a set of
+artifacts Hoyer developed: initial error budgets, states-and-modes definitions, space
+vehicle and payload coordinate-frame definitions, architecture diagrams, and
+preliminary analysis results. The review passed with the customer.
+
+Each of those artifacts is a different kind of commitment. An error budget is the
+performance argument, allocated so that every contributor has a number to hold. A
+states-and-modes definition is the behavioral contract. Coordinate frames are the
+least glamorous and the most expensive to get wrong — an unresolved frame convention
+is a defect that survives quietly into integration and then costs weeks. Architecture
+diagrams are how everyone else finds out what was decided.
+
+From March to June 2020 he delivered the equivalent package on HAWKEYE, where the
+same class of products — states and modes, vehicle and payload coordinate frames,
+architecture diagrams, preliminary analysis — supported a successful preliminary
+design review with the customer.
+
+## Building the instruments
+
+The second half of the job was tooling, and it is the earliest clear appearance of a
+habit that defines his engineering. Where the analysis he needed did not exist in a
+form he could trust, he wrote it.
+
+He developed an initial solar-array sizing tool in Python and MATLAB, a trajectory
+analysis tool suite, and a coordinate-frame definition tool. Working across business
+units, he helped stand up a Simulink performance-validation environment by adapting
+an existing, heavily vetted simulation from a prior program — the right instinct,
+since a simulation that has already survived a real program carries credibility that
+a new one has to spend years earning. He also contributed to a space-based
+calibration strategy to be implemented in that environment ahead of the payload
+design review.
+
+The pattern is consistent. Requirements were written by the person who also built the
+analysis that had to justify them.

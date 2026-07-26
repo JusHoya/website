@@ -1,0 +1,33 @@
+---
+/**
+ * Topics as a set of mono chips. Deliberately not links: there are no topic
+ * routes, and a chip that looks clickable and is not is a lie.
+ */
+interface Props {
+  topics: string[];
+  /** Truncate to this many and show a +n remainder. */
+  max?: number;
+  class?: string;
+  /** Accessible name for the list. */
+  label?: string;
+}
+
+const { topics, max, class: className = '', label = 'Topics' } = Astro.props;
+
+const shown = typeof max === 'number' ? topics.slice(0, max) : topics;
+const remainder = topics.length - shown.length;
+
+const chip =
+  'rounded-sm border border-[var(--color-rule)] px-2 py-1 font-[family-name:var(--font-mono)] text-[0.65rem] leading-none tracking-[0.1em] text-[var(--color-ink-mute)] uppercase';
+---
+
+<ul class:list={['flex flex-wrap items-center gap-2', className]} aria-label={label}>
+  {shown.map((topic) => <li class={chip}>{topic}</li>)}
+  {
+    remainder > 0 && (
+      <li class={chip} aria-label={`and ${remainder} more`}>
+        +{remainder}
+      </li>
+    )
+  }
+</ul>

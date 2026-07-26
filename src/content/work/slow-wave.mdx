@@ -1,0 +1,146 @@
+---
+title: 'slow_wave'
+tagline: 'A reproducible bench for sleep-inspired memory consolidation in autonomous agents'
+kind: 'research'
+role: 'Author; study design and agent orchestration'
+period: 'Jun 2026'
+year: 2026
+status: 'Shipped'
+summary: >-
+  A research test bench that gives a frozen-weights agent a periodic offline
+  sleep/dream cycle and instruments every operation against known ground-truth
+  relevance, so the effect can be measured falsifiably rather than asserted. Its
+  design commitments are a preregistration committed before any result exists and
+  a mock-model fallback that forces the honest scope of the verdict onto every
+  figure.
+domains:
+  - 'AI systems'
+  - 'Memory & world models'
+  - 'Experimental design'
+  - 'Reproducible research'
+stack:
+  - 'Python'
+  - 'NumPy'
+  - 'Committed preregistration'
+  - 'Multi-agent orchestration'
+metrics:
+  - value: '9'
+    label: 'Control arms at matched budget'
+    note: 'Includes no-sleep, ablation-only, oracle, and A/A noise-floor arms'
+  - value: '4'
+    label: 'Independently ablatable operators'
+    note: 'REPLAY, TRANSFER, DOWNSCALE, GENERATIVE-AUGMENT'
+  - value: '1'
+    label: 'Preregistered primary endpoint'
+    note: 'Committed before results; the analysis refuses to compute a non-preregistered endpoint'
+  - value: '7'
+    label: 'Phases, each closed by a red team'
+    note: 'Phase 0 through phase 6; the merge to the default branch is gated on the red-team pass'
+repo: 'https://github.com/JusHoya/slow_wave'
+featured: true
+order: 3
+provenance: 'public-repo'
+draft: false
+---
+
+A long-running autonomous agent ingests far more than ever affects its mission
+performance. Every observation, every tool result, every intermediate conclusion
+accumulates in a context that grows monotonically while its usefulness does not.
+Biology solves the analogous problem with sleep: an offline period that
+consolidates what mattered and lets the rest decay.
+
+slow_wave is a research bench for testing whether that mechanism transfers. It
+gives a frozen-weights agent a periodic, offline sleep/dream cycle — an added
+consolidation operation layered on top of the computations the model already
+performs — and instruments every operation against known ground-truth relevance,
+so the effect can be measured rather than asserted. The bench is published
+Apache-2.0 alongside its preregistration and its control battery.
+
+## The dream cycle
+
+Consolidation runs in two phases, NREM then REM, over four operators. Each is
+independently ablatable:
+
+- **REPLAY** re-samples recent episodic memory.
+- **TRANSFER** distills episodic traces into durable semantic memory.
+- **DOWNSCALE** applies a decay curve that prunes low-value memories while
+  protecting mission-relevant ones.
+- **GENERATIVE-AUGMENT** synthesizes pseudo-episodes.
+
+Making every operator a toggle is the design decision that keeps the bench a
+bench. The system does not assert one architecture and then measure it against
+nothing; it runs and compares combinations, so any observed effect can be
+attributed to a specific operator instead of to the cycle as an undifferentiated
+whole.
+
+## Falsifiability wired into the code
+
+Two commitments do the real work, and both are enforced by the software rather
+than left to the discipline of whoever runs it.
+
+**The preregistration is committed before results exist.** The study file names
+its H1 and H0 hypotheses, a single primary endpoint, the seed plan, the
+statistical tests, and the rejection criteria — and it is in the repository
+before any number is computed. The analysis code then refuses to compute a
+primary endpoint that was not preregistered. That refusal is the load-bearing
+part. A preregistration that the analysis is free to ignore is a document; one
+the analysis enforces is a control.
+
+**The mock fallback is honest by construction.** With no API key present, the
+entire experimental grid runs on a deterministic, flagged mock model. The
+consequence is deliberate and unflattering: the verdict is explicitly a mechanism
+demonstration in a synthetic and mock-model regime, not a claim about a real
+production model, and that caveat rides on every figure the bench emits. The
+cheap version of this project would have run the grid against a frontier model,
+reported a number, and let the reader assume generality. The bench makes the
+scope of its own claim inseparable from its output.
+
+Around those two commitments sits a nine-arm control battery run at matched
+budgets, including no-sleep, ablation-only, oracle, and A/A noise-floor arms. The
+A/A arm is the one worth naming: it measures what "improvement" looks like when
+nothing has changed, which is the only way to know whether an effect clears the
+noise floor of the harness itself. Statistics are pure NumPy, so the pipeline
+reproduces without a heavyweight dependency stack.
+
+## How it was built
+
+Seven numbered phases, phase 0 through phase 6, each executed as a sprint against
+a committed interface contract and each closed by an adversarial red-team pass.
+The automation was configured so the merge to the default branch happens only
+after the red team completes successfully — the gate is the contract, not an
+agent's sense of being finished. A missing per-phase contract link in the README
+was treated as a defect and corrected rather than tolerated.
+
+Two episodes from that execution are worth recording because they cost
+something.
+
+During the phase-5 red team, the orchestration fan-out grew a matrix wide enough
+to exhaust memory and crash and restart the laptop — a failure that recurred
+across two sessions.
+The response was a formal root-cause corrective action to determine whether the
+host was hardware-limited for that workload, and the durable lesson is that
+concurrency and matrix size are resources to be budgeted explicitly, not left
+implicit. An unbounded fan-out is a resource-budget defect, not bad luck.
+
+At phase 6 an independent review of the output arrived, and rather than absorbing
+comments informally, the project ran a systems-engineering document review:
+agents dispositioned each comment, updates were made against the dispositions,
+and the final result was red-teamed before success was claimed. That is the
+review discipline of a flight program applied to a personal research repository.
+
+## The honest scope of the result
+
+This project put a spacecraft engineer deliberately outside his own field.
+Partway through, the operating question was stated plainly — a skill check, an
+explicit request to be re-oriented in ordinary language, and a demand at the
+phase-4 milestone for an executive summary answering directly whether the
+hypothesis had held. The human contribution here was framing, judgment, and the
+insistence on a verdict; the domain legwork was delegated.
+
+What slow_wave demonstrably produces is a mechanism and a method: a consolidation
+cycle decomposed into four separately testable operators, a nine-arm control
+battery, a preregistration the analysis enforces, and a fully reproducible
+pipeline. What it does not produce is a claim about production model behavior.
+The bench runs its grid on a deterministic mock in the default configuration, and
+it says so on every figure it draws. That boundary is not a limitation the
+project apologizes for. It is the reason the result is worth reading.

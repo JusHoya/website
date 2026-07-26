@@ -1,0 +1,91 @@
+---
+/**
+ * Adjacent pieces by date. Older on the left, newer on the right — the reading
+ * order of a timeline, not of a blog paginator.
+ */
+import KindTag from '@/components/writing/KindTag.astro';
+import { url } from '@/lib/url';
+
+interface Ref {
+  id: string;
+  title: string;
+  kind: 'whitepaper' | 'essay' | 'brief';
+  dateISO: string;
+  dateLabel: string;
+}
+
+interface Props {
+  /** Published before this piece. */
+  older: Ref | null;
+  /** Published after this piece. */
+  newer: Ref | null;
+}
+
+const { older, newer } = Astro.props;
+
+const card =
+  'panel panel-hover group flex h-full flex-col gap-4 p-6 sm:p-7 focus-visible:outline-offset-4';
+const label =
+  'flex items-center gap-2 font-[family-name:var(--font-mono)] text-[0.65rem] tracking-[0.14em] text-[var(--color-ink-faint)] uppercase';
+---
+
+{
+  (older || newer) && (
+    <nav aria-label="Adjacent pieces" class="grid gap-5 sm:grid-cols-2">
+      {older && (
+        <a href={url(`/writing/${older.id}`)} class={card}>
+          <span class={label}>
+            <span
+              aria-hidden="true"
+              class="transition-transform duration-300 group-hover:-translate-x-1"
+            >
+              ←
+            </span>
+            Earlier
+          </span>
+          <span class="text-[1.05rem] leading-snug font-semibold text-[var(--color-ink)] transition-colors duration-300 group-hover:text-[var(--color-violet-glow)]">
+            {older.title}
+          </span>
+          <span class="mt-auto flex flex-wrap items-center gap-3 pt-2">
+            <KindTag kind={older.kind} />
+            <time
+              datetime={older.dateISO}
+              class="font-[family-name:var(--font-mono)] text-[0.7rem] tracking-[0.12em] text-[var(--color-ink-mute)]"
+            >
+              {older.dateLabel}
+            </time>
+          </span>
+        </a>
+      )}
+
+      {newer && (
+        <a
+          href={url(`/writing/${newer.id}`)}
+          class:list={[card, 'sm:col-start-2 sm:items-end sm:text-right']}
+        >
+          <span class={label}>
+            Later
+            <span
+              aria-hidden="true"
+              class="transition-transform duration-300 group-hover:translate-x-1"
+            >
+              →
+            </span>
+          </span>
+          <span class="text-[1.05rem] leading-snug font-semibold text-[var(--color-ink)] transition-colors duration-300 group-hover:text-[var(--color-violet-glow)]">
+            {newer.title}
+          </span>
+          <span class="mt-auto flex flex-wrap items-center gap-3 pt-2 sm:justify-end">
+            <KindTag kind={newer.kind} />
+            <time
+              datetime={newer.dateISO}
+              class="font-[family-name:var(--font-mono)] text-[0.7rem] tracking-[0.12em] text-[var(--color-ink-mute)]"
+            >
+              {newer.dateLabel}
+            </time>
+          </span>
+        </a>
+      )}
+    </nav>
+  )
+}

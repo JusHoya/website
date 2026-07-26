@@ -1,0 +1,150 @@
+---
+/* ===========================================================================
+   POSITIONING
+   ---------------------------------------------------------------------------
+   The thesis of the career, stated once, large, in the reading column. Every
+   claim underneath it is traceable to the résumé or to a public repository.
+   =========================================================================== */
+
+const programs = ['GBSD', 'OPIR', 'HAWKEYE', 'SLS', 'KESTRAL'];
+---
+
+<section id="positioning" class="section relative isolate" aria-labelledby="positioning-title">
+  <div class="grid-field mask-fade-edges pointer-events-none absolute inset-0 -z-10 opacity-[0.5]"></div>
+  <div
+    class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-64 bg-[linear-gradient(to_bottom,var(--color-void),transparent)]"
+  >
+  </div>
+
+  <div class="shell">
+    <div class="grid gap-x-12 gap-y-10 md:grid-cols-12">
+      <!-- Left rail -->
+      <div class="md:col-span-3">
+        <p class="eyebrow" data-reveal>Positioning</p>
+        <p class="rail-note" data-reveal style="--reveal-delay: 80ms">
+          Guidance, navigation &amp; control<br />
+          Boeing · 2018 —
+        </p>
+      </div>
+
+      <!-- Statement -->
+      <div class="md:col-span-9">
+        <h2
+          id="positioning-title"
+          class="statement text-display-sm"
+          data-reveal
+          style="--reveal-delay: 120ms"
+        >
+          <span class="statement-a"
+            >Every vehicle that flies has to know where it is, how it is pointed, and how wrong
+            both of those answers are allowed to be.</span
+          >{' '}
+          <span class="statement-a"
+            >Someone has to own that number, defend how it was derived, and be there on the day
+            it is wrong anyway.</span
+          >{' '}
+          <span class="statement-b">For eight years and five programs, that has been the job.</span>
+        </h2>
+
+        <div class="measure support" data-reveal style="--reveal-delay: 200ms">
+          <p>
+            It has looked different on every program. On GBSD it was the guidance and control
+            subsystem, the inertial measurement unit, and a C++ sensor-dynamics model written
+            because the commercial tools would not answer the question. On OPIR it was the error
+            budgets, the states-and-modes definitions, and the coordinate frames behind a
+            Systems Requirements Review the customer passed. On the Space Launch System it was a
+            development test that failed, a Root Cause Corrective Action led end to end, and
+            NASA concurrence to restart testing. On KESTRAL it is the navigation algorithms that
+            go into flight software.
+          </p>
+          <p>
+            The independent work asks the same question with the program constraints removed.
+            star_reacher propagates six degrees of freedom and gates its own reproducibility in
+            CI by SHA-256 with no tolerance. hypoCamp gives an agent a cited memory instead of a
+            transcript. slow_wave commits its preregistration before any result exists. Where a
+            result is early, unproven, or negative, the case study says so and names the gate
+            that is weak. That calibration is not a caveat on the work. It is the method.
+          </p>
+        </div>
+
+        <hr class="rule mt-12" />
+        <ul class="programs" data-reveal style="--reveal-delay: 260ms">
+          {
+            programs.map((p) => (
+              <li>
+                <span class="program-dot" aria-hidden="true" />
+                {p}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .rail-note {
+    margin-top: 1.75rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    line-height: 1.9;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-ink-faint);
+  }
+
+  .statement {
+    max-width: 46rem;
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  .statement-a {
+    color: var(--color-ink);
+  }
+
+  .statement-b {
+    color: var(--color-violet-glow);
+  }
+
+  .support {
+    margin-top: clamp(2rem, 4vw, 3rem);
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .support p {
+    font-size: 1.0625rem;
+    line-height: 1.75;
+    color: var(--color-ink-dim);
+  }
+
+  .programs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.75rem;
+    margin-top: 1.25rem;
+    list-style: none;
+    padding: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-ink-mute);
+  }
+
+  .programs li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .program-dot {
+    width: 3px;
+    height: 3px;
+    border-radius: 999px;
+    background: var(--color-violet);
+    flex: none;
+  }
+</style>

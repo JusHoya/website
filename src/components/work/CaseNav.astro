@@ -1,0 +1,65 @@
+---
+/* ===========================================================================
+   CASE NAV — previous / next across the whole collection, ordered by `order`
+   so the sequence a reader walks is the sequence the portfolio is curated in.
+   =========================================================================== */
+
+import type { CollectionEntry } from 'astro:content';
+import { url } from '@/lib/url';
+
+interface Props {
+  prev?: CollectionEntry<'work'> | undefined;
+  next?: CollectionEntry<'work'> | undefined;
+}
+
+const { prev, next } = Astro.props;
+---
+
+{
+  (prev || next) && (
+    <nav aria-label="Case studies" class="grid gap-px bg-[var(--color-rule)] sm:grid-cols-2">
+      {prev && (
+        <a
+          href={url(`/work/${prev.id}`)}
+          class="group flex flex-col justify-between gap-6 bg-[var(--color-void)] px-6 py-10 transition-colors duration-500 hover:bg-[var(--color-hull)] sm:px-8 sm:py-12"
+        >
+          <span class="eyebrow eyebrow-plain">
+            <span aria-hidden="true">←</span>
+            Previous
+          </span>
+          <span>
+            <span class="block text-[1.25rem] leading-tight tracking-[-0.01em] text-[var(--color-ink)] transition-colors duration-300 group-hover:text-[var(--color-violet-glow)]">
+              {prev.data.title}
+            </span>
+            <span class="mt-2 block text-[0.875rem] leading-relaxed text-[var(--color-ink-mute)]">
+              {prev.data.tagline}
+            </span>
+          </span>
+        </a>
+      )}
+
+      {next && (
+        <a
+          href={url(`/work/${next.id}`)}
+          class:list={[
+            'group flex flex-col justify-between gap-6 bg-[var(--color-void)] px-6 py-10 transition-colors duration-500 hover:bg-[var(--color-hull)] sm:items-end sm:px-8 sm:py-12 sm:text-right',
+            !prev && 'sm:col-start-2',
+          ]}
+        >
+          <span class="eyebrow eyebrow-plain">
+            Next
+            <span aria-hidden="true">→</span>
+          </span>
+          <span>
+            <span class="block text-[1.25rem] leading-tight tracking-[-0.01em] text-[var(--color-ink)] transition-colors duration-300 group-hover:text-[var(--color-violet-glow)]">
+              {next.data.title}
+            </span>
+            <span class="mt-2 block text-[0.875rem] leading-relaxed text-[var(--color-ink-mute)]">
+              {next.data.tagline}
+            </span>
+          </span>
+        </a>
+      )}
+    </nav>
+  )
+}

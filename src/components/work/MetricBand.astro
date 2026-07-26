@@ -1,0 +1,97 @@
+---
+/* ===========================================================================
+   METRIC BAND — the numbers, in mono, tabular, and large.
+   ---------------------------------------------------------------------------
+   Values are set in JetBrains Mono because that is what the design system
+   assigns to telemetry and numerics, and because mono guarantees the digits
+   never shift width between two entries. Every value and note here comes
+   straight from the entry's frontmatter; nothing is computed or inferred.
+
+     feature — the full-width band under a case-study title block, notes shown
+     compact — the right-hand rail on an index row, notes suppressed
+   =========================================================================== */
+
+interface Metric {
+  value: string;
+  label: string;
+  note?: string | undefined;
+}
+
+interface Props {
+  metrics: Metric[];
+  variant?: 'feature' | 'compact';
+  class?: string;
+}
+
+const { metrics, variant = 'feature', class: className } = Astro.props;
+
+/* Values range from "0.0" to "Rendezvous & docking". Step the display size down
+   as the string grows so a long value never wraps into an unreadable stack. */
+const sizeFor = (value: string): string => {
+  const n = value.length;
+  if (variant === 'compact') return n <= 9 ? 'text-[1.375rem]' : 'text-[1.0625rem]';
+  if (n <= 5) return 'text-4xl lg:text-5xl';
+  if (n <= 9) return 'text-3xl lg:text-4xl';
+  if (n <= 14) return 'text-2xl lg:text-3xl';
+  return 'text-xl lg:text-2xl';
+};
+
+/* Column count follows the metric count so a three-metric band fills its row
+   instead of leaving a dead fourth column. */
+const columns = Math.min(Math.max(metrics.length, 1), 4);
+---
+
+{
+  metrics.length > 0 && (
+    <dl
+      class:list={[
+        variant === 'feature'
+          ? 'grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-[repeat(var(--metric-cols),minmax(0,1fr))]'
+          : 'grid grid-cols-2 gap-x-6 gap-y-6 lg:grid-cols-1',
+        className,
+      ]}
+      style={`--metric-cols:${columns}`}
+    >
+      {metrics.map((m) => (
+        <div
+          class:list={[
+            'flex flex-col',
+            variant === 'feature'
+              ? 'border-t border-[var(--color-rule-bright)] pt-5'
+              : 'border-l border-[var(--color-rule-bright)] pl-4',
+          ]}
+        >
+          {/* DOM order is dt -> dd -> dd, which is what a <dl> group requires.
+              The visual order (value, then label, then note) is restored with
+              flex `order`, so the markup stays valid without changing the
+              design. Reading a <dd> before its <dt> makes a screen reader
+              announce the value as a term with no definition. */}
+          <dt
+            class:list={[
+              'order-2 font-[family-name:var(--font-mono)] tracking-[0.12em] uppercase text-[var(--color-ink-mute)]',
+              variant === 'feature'
+                ? 'mt-4 text-[0.6875rem] leading-[1.5]'
+                : 'mt-2 text-[0.625rem] leading-[1.45]',
+            ]}
+          >
+            {m.label}
+          </dt>
+          <dd
+            class:list={[
+              'tnum order-1 m-0 font-[family-name:var(--font-mono)] font-medium tracking-[-0.02em] text-[var(--color-ink)]',
+              variant === 'feature' ? 'leading-[1.05]' : 'leading-none',
+              sizeFor(m.value),
+            ]}
+          >
+            {m.value}
+          </dd>
+          {variant === 'feature' && m.note && (
+            <dd class="order-3 m-0 mt-2 max-w-[26rem] text-[0.8125rem] leading-relaxed text-[var(--color-ink-faint)]">
+              {m.note}
+            </dd>
+          )}
+        </div>
+      ))}
+    </dl>
+  )
+}

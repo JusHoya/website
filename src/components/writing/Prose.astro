@@ -1,0 +1,85 @@
+---
+/**
+ * Long-read typography.
+ *
+ * @tailwindcss/typography is not installed and is not wanted — it ships its own
+ * colour ramp and would fight the design tokens. This is the whole reading
+ * surface expressed as arbitrary variants on one wrapper, so every rule is
+ * visible in one place and every colour is a token.
+ *
+ * The measure is set by the caller (68ch on the article route). Everything here
+ * is rhythm, hierarchy, and contrast.
+ */
+interface Props {
+  class?: string;
+}
+
+const { class: className = '' } = Astro.props;
+
+const prose = [
+  /* --- Base: the body of the read. 17px at 1.85 is the comfortable end of the
+         range for Inter on a dark ground. --- */
+  'text-[1.0625rem] text-[var(--color-ink-dim)] [&_p]:my-[1.4em] [&_p]:leading-[1.85]',
+
+  /* Lead paragraph — brighter and slightly larger, so the piece opens. */
+  '[&>p:first-of-type]:text-[1.15rem] [&>p:first-of-type]:leading-[1.7] [&>p:first-of-type]:text-[var(--color-ink)]',
+
+  /* --- Section heads. A hairline with a violet segment over it: the same
+         registration language the panels use. --- */
+  '[&_h2]:relative [&_h2]:mt-16 [&_h2]:mb-5 [&_h2]:border-t [&_h2]:border-[var(--color-rule)] [&_h2]:pt-8',
+  '[&_h2]:text-[1.5rem] [&_h2]:leading-[1.2] [&_h2]:tracking-[-0.02em] sm:[&_h2]:text-[1.75rem]',
+  "[&_h2]:before:absolute [&_h2]:before:-top-px [&_h2]:before:left-0 [&_h2]:before:h-px [&_h2]:before:w-14 [&_h2]:before:bg-[var(--color-violet)] [&_h2]:before:content-['']",
+
+  '[&_h3]:mt-12 [&_h3]:mb-4 [&_h3]:text-[1.2rem] [&_h3]:leading-[1.35] [&_h3]:tracking-[-0.01em]',
+
+  '[&_h4]:mt-10 [&_h4]:mb-3 [&_h4]:font-[family-name:var(--font-mono)] [&_h4]:text-[0.8rem] [&_h4]:tracking-[0.12em] [&_h4]:text-[var(--color-ink-mute)] [&_h4]:uppercase',
+
+  /* --- Emphasis. Bold is used as a paragraph lead-in throughout the corpus, so
+         it has to read as a heading-weight signal. --- */
+  '[&_strong]:font-semibold [&_strong]:text-[var(--color-ink)]',
+  '[&_em]:text-[var(--color-ink)]',
+
+  /* --- Links --- */
+  '[&_a]:text-[var(--color-violet-glow)] [&_a]:underline [&_a]:decoration-[var(--color-violet-deep)] [&_a]:underline-offset-4 [&_a]:transition-colors',
+  '[&_a:hover]:decoration-[var(--color-violet)]',
+
+  /* --- Lists --- */
+  '[&_ul]:my-6 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-6 [&_ol]:list-decimal [&_ol]:pl-6',
+  '[&_li]:my-3 [&_li]:pl-2 [&_li]:leading-[1.8]',
+  '[&_li]:marker:text-[var(--color-violet)]',
+  '[&_ol_li]:marker:font-[family-name:var(--font-mono)] [&_ol_li]:marker:text-[0.9em] [&_ol_li]:marker:text-[var(--color-violet-glow)]',
+  '[&_li_ul]:my-2 [&_li_ol]:my-2',
+
+  /* --- Pull quotes --- */
+  '[&_blockquote]:my-10 [&_blockquote]:border-l-2 [&_blockquote]:border-[var(--color-violet)] [&_blockquote]:bg-[var(--color-hull)]/60 [&_blockquote]:py-5 [&_blockquote]:pr-6 [&_blockquote]:pl-6',
+  '[&_blockquote]:text-[1.125rem] [&_blockquote]:leading-[1.7] [&_blockquote]:text-[var(--color-ink)]',
+  '[&_blockquote_p]:my-3',
+  '[&_blockquote_cite]:mt-4 [&_blockquote_cite]:block [&_blockquote_cite]:font-[family-name:var(--font-mono)] [&_blockquote_cite]:text-[0.7rem] [&_blockquote_cite]:tracking-[0.12em] [&_blockquote_cite]:text-[var(--color-ink-mute)] [&_blockquote_cite]:not-italic [&_blockquote_cite]:uppercase',
+
+  /* --- Code. Numerics and symbols get the mono face and the data accent. --- */
+  '[&_code]:rounded [&_code]:border [&_code]:border-[var(--color-rule)] [&_code]:bg-[var(--color-hull)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-[family-name:var(--font-mono)] [&_code]:text-[0.875em] [&_code]:text-[var(--color-cyan)]',
+  '[&_pre]:my-8 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:border [&_pre]:border-[var(--color-rule)] [&_pre]:bg-[var(--color-abyss)] [&_pre]:p-5 [&_pre]:text-[0.85rem] [&_pre]:leading-[1.7]',
+  '[&_pre_code]:border-0 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-[var(--color-ink-dim)]',
+
+  /* --- Rules, tables, media. Wide content scrolls inside its own box; the
+         page body never scrolls sideways. --- */
+  '[&_hr]:my-14 [&_hr]:h-px [&_hr]:border-0 [&_hr]:bg-[var(--color-rule-bright)]',
+  '[&_table]:my-8 [&_table]:block [&_table]:w-full [&_table]:max-w-full [&_table]:overflow-x-auto [&_table]:border-collapse [&_table]:text-[0.9rem]',
+  '[&_th]:border-b [&_th]:border-[var(--color-rule-bright)] [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-[family-name:var(--font-mono)] [&_th]:text-[0.7rem] [&_th]:tracking-[0.1em] [&_th]:text-[var(--color-ink-mute)] [&_th]:uppercase',
+  '[&_td]:border-b [&_td]:border-[var(--color-rule)] [&_td]:px-3 [&_td]:py-2 [&_td]:align-top',
+  '[&_img]:my-8 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-lg [&_img]:border [&_img]:border-[var(--color-rule)]',
+  '[&_figure]:my-8',
+  '[&_figcaption]:mt-3 [&_figcaption]:font-[family-name:var(--font-mono)] [&_figcaption]:text-[0.7rem] [&_figcaption]:tracking-[0.08em] [&_figcaption]:text-[var(--color-ink-mute)]',
+
+  /* --- Anchored headings land clear of the fixed nav. --- */
+  '[&_h2]:scroll-mt-32 [&_h3]:scroll-mt-32',
+
+  /* --- Trim the ends so the wrapper controls its own outer spacing. --- */
+  '[&>*:first-child]:mt-0 [&>*:last-child]:mb-0',
+  '[&>h2:first-child]:border-t-0 [&>h2:first-child]:pt-0 [&>h2:first-child]:before:hidden',
+].join(' ');
+---
+
+<div class:list={[prose, className]}>
+  <slot />
+</div>

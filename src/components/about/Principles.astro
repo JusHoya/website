@@ -1,0 +1,76 @@
+---
+/* How he works. Synthesised from the observed working-style rules — plan first,
+   atomic and reusable units, constraint-based validation, custom tooling over
+   black boxes, specification clarity, and observable orchestration. Written as
+   principles with substance behind each, not as a listicle. */
+
+const principles = [
+  {
+    n: '01',
+    title: 'Plan before building.',
+    body: 'The first artifact is never code. It is a structure: the proposed decomposition, an implementation schedule, and the testing and validation criteria written down before anything is implemented against them. Bounding the problem in advance is what makes intent reviewable — by a colleague on a design review, or by an agent about to execute it.',
+  },
+  {
+    n: '02',
+    title: 'Atomic units. Reuse before creating.',
+    body: 'Work decomposes into discrete, single-purpose parts. Nothing that tries to do everything, and a scan for something that already exists before authoring something new. Atomic units compose cleanly, and more to the point, they stay debuggable when they do not.',
+  },
+  {
+    n: '03',
+    title: 'Validate against constraints, not fluency.',
+    body: 'Output that reads well is not evidence. Results get bound back to first principles and checked against physical and logical constraints — conservation, frame consistency, stated domain of validity — before they are believed. A confident wrong answer is the expensive failure mode of every probabilistic system, including the human ones.',
+  },
+  {
+    n: '04',
+    title: 'Build the instrument over the black box.',
+    body: 'When commercial software is insufficient or opaque, the tool gets built: a C++ sensor-dynamics model on GBSD, a coordinate-frame definition tool and a solar-array sizing tool on OPIR, a 6-DOF simulator whose relationship to GMAT is cross-check rather than dependency. Owning the instrument is what makes the measurement defensible under questioning.',
+  },
+  {
+    n: '05',
+    title: 'Specification clarity over execution speed.',
+    body: 'The scarce skill is no longer doing the work faster. It is deconstructing the problem into atomic units, articulating each one exactly, and validating the assembly end to end. When competent execution is cheap, the specification is the engineering.',
+  },
+  {
+    n: '06',
+    title: 'Delegate, and keep the execution observable.',
+    body: 'Non-trivial work is structured as cooperating specialists that emit verbose, structured status in real time while they run, under an orchestrator whose leverage is the architecture rather than the throughput. Delegation you cannot audit is not delegation.',
+  },
+];
+---
+
+<section class="section-tight shell" id="principles" aria-labelledby="principles-title">
+  <header class="max-w-3xl" data-reveal>
+    <p class="eyebrow">How he works</p>
+    <h2 id="principles-title" class="mt-6 text-display-sm text-[var(--color-ink)]">
+      Six rules, observed rather than declared.
+    </h2>
+    <p class="mt-6 max-w-xl leading-relaxed text-[var(--color-ink-mute)]">
+      Not a statement of values. These are the conventions the work is actually run under, on
+      flight programs and in public repositories alike.
+    </p>
+  </header>
+
+  <div class="mt-12 border-t border-[var(--color-rule)] md:mt-16">
+    {
+      principles.map((principle, i) => (
+        <article
+          class="grid gap-y-3 border-b border-[var(--color-rule)] py-8 md:grid-cols-12 md:gap-x-12 md:py-10"
+          data-reveal
+          style={`--reveal-delay: ${Math.min(i * 60, 300)}ms`}
+        >
+          <div class="md:col-span-5 lg:col-span-4">
+            <span class="eyebrow eyebrow-plain tnum text-[var(--color-violet-glow)]">
+              {principle.n}
+            </span>
+            <h3 class="mt-3 text-xl leading-tight text-[var(--color-ink)] md:text-2xl">
+              {principle.title}
+            </h3>
+          </div>
+          <p class="leading-relaxed text-[var(--color-ink-dim)] md:col-span-7 lg:col-span-8">
+            {principle.body}
+          </p>
+        </article>
+      ))
+    }
+  </div>
+</section>

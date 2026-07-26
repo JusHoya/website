@@ -1,0 +1,220 @@
+---
+/* ===========================================================================
+   /work — PORTFOLIO INDEX
+   ---------------------------------------------------------------------------
+   Three bands, derived from the `kind` field and ordered within each band by
+   `order`: Programs (delivered flight and defense work), Instruments (systems
+   built and published), Research (investigations whose product is a finding).
+
+   A domain filter was considered and deliberately not shipped. The taxonomy is
+   too sparse for it: of the distinct domain tags across the collection only
+   three appear on more than one entry, so nearly every chip would filter the
+   page down to a single row. The band structure plus a static jump nav does the
+   same job without the JavaScript.
+   =========================================================================== */
+
+import { getCollection } from 'astro:content';
+
+import Base from '@/layouts/Base.astro';
+import WorkCard from '@/components/work/WorkCard.astro';
+import { url } from '@/lib/url';
+
+const entries = await getCollection('work', ({ data }) => !data.draft);
+
+const bands = [
+  {
+    id: 'programs',
+    kind: 'program' as const,
+    tag: 'Band 01',
+    label: 'Programs',
+    blurb:
+      'Flight and defense work delivered at The Boeing Company. Named subsystem accountability, formal review boards, and a customer on the other side of the table. The scope described here is exactly what his distributed résumé states, and no further.',
+  },
+  {
+    id: 'instruments',
+    kind: 'instrument' as const,
+    tag: 'Band 02',
+    label: 'Instruments',
+    blurb:
+      'Systems he built: a deterministic six-degree-of-freedom mission simulator, an agent-memory wiki, a lunar fleet controller, an intelligence terminal, and the orchestration framework underneath them. Most are public. Each one ships its evidence next to its claims, including the parts that are not proven yet.',
+  },
+  {
+    id: 'research',
+    kind: 'research' as const,
+    tag: 'Band 03',
+    label: 'Research',
+    blurb:
+      'Investigations whose product is a finding rather than a deliverable, published with the preregistration committed before any result existed and the full control battery alongside it.',
+  },
+];
+
+const byBand = bands.map((band) => ({
+  ...band,
+  items: entries
+    .filter((entry) => entry.data.kind === band.kind)
+    .sort((a, b) => a.data.order - b.data.order),
+}));
+
+/* One running manifest number across the whole page, in the order a reader
+   meets the entries. */
+const ordered = byBand.flatMap((band) => band.items);
+const manifestNumber = new Map(
+  ordered.map((entry, i) => [entry.id, String(i + 1).padStart(2, '0')]),
+);
+
+/* Provenance ledger — counted from the content, never written by hand. The
+   three provenance rows are mutually exclusive and must sum to entries.length,
+   so a reader can never ask "where did the other two go". */
+const countBy = (p: string) => entries.filter((e) => e.data.provenance === p).length;
+const resumeCount = countBy('resume');
+const repoCount = countBy('public-repo');
+const personalCount = countBy('personal');
+const linkedCount = entries.filter((e) => Boolean(e.data.repo)).length;
+
+const ledger = [
+  { value: String(resumeCount), label: 'Résumé-disclosed' },
+  { value: String(repoCount), label: 'Documented in a public repository' },
+  { value: String(personalCount), label: 'Private project, named as such' },
+  { value: String(linkedCount), label: 'Repositories linked from this page' },
+];
+
+const description = `${entries.length} entries: flight and defense programs delivered at Boeing, engineering systems built and published in the open, and research whose product is a finding. Every entry states its source — disclosed on Melvin Hoyer III's own résumé, documented in a public repository, or a private project named as such.`;
+---
+
+<Base title="Work" description={description}>
+  <!-- ===================== TITLE ===================== -->
+  <header class="section-tight relative overflow-hidden">
+    <div class="grid-field mask-fade-b pointer-events-none absolute inset-0 opacity-40"></div>
+
+    <div class="shell relative">
+      <p class="eyebrow" data-reveal>Portfolio</p>
+
+      <h1 class="text-gradient mt-7 text-display" data-reveal style="--reveal-delay: 60ms">Work</h1>
+
+      <p
+        class="measure mt-10 text-[1.1875rem] leading-relaxed text-[var(--color-ink-dim)] sm:text-[1.3125rem]"
+        data-reveal
+        style="--reveal-delay: 120ms"
+      >
+        Two halves, and they are not the same job. One is program work at Boeing, bounded by
+        requirements, closed out at review boards, and carried under named accountability. A
+        Responsible Engineer signs for a subsystem and does not get to hand a failure to a
+        committee. The other half is built in the open on his own time, under a different
+        discipline: a stranger with a clone of the repository has to be able to check it.
+      </p>
+
+      <!-- Provenance is a design feature here, not a disclaimer. -->
+      <div
+        class="panel mt-14 max-w-4xl p-7 sm:p-9"
+        data-ticks
+        data-reveal
+        style="--reveal-delay: 180ms"
+      >
+        <p class="eyebrow">Provenance</p>
+
+        <p class="mt-5 text-[0.9375rem] leading-relaxed text-[var(--color-ink-mute)]">
+          Every entry states where it comes from. Program work is limited to what his own
+          distributed résumé discloses and goes no further: no performance figures, no design
+          specifics, no customer identities. Independent work points at the repository, where the
+          source, the evidence, and the parts that are not yet proven are all readable. Where a
+          number is missing from this page, it is missing on purpose.
+        </p>
+
+        <dl class="mt-8 grid gap-x-8 gap-y-6 sm:grid-cols-3">
+          {
+            ledger.map((row) => (
+              <div class="flex flex-col border-t border-[var(--color-rule-bright)] pt-4">
+                <dd class="tnum order-1 font-[family-name:var(--font-mono)] text-2xl leading-none font-medium text-[var(--color-ink)]">
+                  {row.value}
+                </dd>
+                <dt class="order-2 mt-3 font-[family-name:var(--font-mono)] text-[0.625rem] leading-[1.5] tracking-[0.12em] text-[var(--color-ink-mute)] uppercase">
+                  {row.label}
+                </dt>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+
+      <!-- Static jump nav: works with JavaScript disabled, because it is HTML. -->
+      <nav
+        aria-label="Portfolio bands"
+        class="mt-14 flex flex-wrap items-center gap-x-10 gap-y-4"
+        data-reveal
+        style="--reveal-delay: 240ms"
+      >
+        {
+          byBand
+            .filter((band) => band.items.length > 0)
+            .map((band) => (
+              <a
+                href={`#${band.id}`}
+                class="link-underline inline-flex items-baseline gap-2.5 font-[family-name:var(--font-mono)] text-[0.75rem] tracking-[0.12em] text-[var(--color-ink-dim)] uppercase transition-colors hover:text-[var(--color-ink)]"
+              >
+                {band.label}
+                <span class="tnum text-[var(--color-violet)]">{band.items.length}</span>
+              </a>
+            ))
+        }
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===================== BANDS ===================== -->
+  <div class="shell pb-8">
+    {
+      byBand
+        .filter((band) => band.items.length > 0)
+        .map((band) => (
+          <section id={band.id} aria-labelledby={`${band.id}-heading`} class="scroll-mt-28 pt-20 lg:pt-28">
+            <div class="lg:grid lg:grid-cols-12 lg:gap-x-10">
+              <div class="lg:col-span-3">
+                <p class="eyebrow" data-reveal>
+                  {band.tag}
+                </p>
+                <h2
+                  id={`${band.id}-heading`}
+                  class="mt-5 text-display-sm text-[var(--color-ink)]"
+                  data-reveal
+                  style="--reveal-delay: 60ms"
+                >
+                  {band.label}
+                </h2>
+              </div>
+              <p
+                class="mt-6 max-w-[46rem] text-[0.9375rem] leading-relaxed text-[var(--color-ink-mute)] lg:col-span-9 lg:mt-0 lg:self-end lg:pb-2"
+                data-reveal
+                style="--reveal-delay: 120ms"
+              >
+                {band.blurb}
+              </p>
+            </div>
+
+            <ol class="mt-12 border-b border-[var(--color-rule)]">
+              {band.items.map((entry, i) => (
+                <WorkCard
+                  entry={entry}
+                  index={manifestNumber.get(entry.id) ?? '—'}
+                  delay={Math.min(i, 4) * 70}
+                />
+              ))}
+            </ol>
+          </section>
+        ))
+    }
+  </div>
+
+  <!-- ===================== CLOSE ===================== -->
+  <section class="section-tight">
+    <div class="shell">
+      <hr class="rule" />
+      <div class="mt-12 flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+        <p class="measure text-[1.0625rem] leading-relaxed text-[var(--color-ink-mute)]">
+          If one of these sits next to a problem you are working on, a direct note is the fastest
+          route. Advisory, technical review, and speaking enquiries all start the same way.
+        </p>
+        <a href={url('/contact')} class="btn btn-ghost shrink-0">Get in touch</a>
+      </div>
+    </div>
+  </section>
+</Base>

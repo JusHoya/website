@@ -1,0 +1,36 @@
+---
+/* Recognition — the dated entries from the `recognition` export, presented
+   quietly. Nothing here is an award, a title, or a nomination outcome, and the
+   section says so rather than letting a reader infer one. */
+import { recognition } from '@/data/site';
+
+/* Undated entries (membership, coursework) are standing facts and are carried
+   in the foundations section instead. */
+const dated = recognition.filter((item) => item.year !== '—');
+---
+
+<section class="section-tight shell" id="recognition" aria-labelledby="recognition-title">
+  <header class="max-w-3xl" data-reveal>
+    <p class="eyebrow">Recognition</p>
+    <h2 id="recognition-title" class="mt-6 text-display-sm text-[var(--color-ink)]">
+      Outcomes, not accolades.
+    </h2>
+    <p class="mt-6 max-w-xl leading-relaxed text-[var(--color-ink-mute)]">
+      The points where an analysis moved a decision, or where the work was put in front of the
+      people who make them. Nothing on this list is an award or a title.
+    </p>
+  </header>
+
+  <ol class="mt-12 border-t border-[var(--color-rule)]" data-reveal style="--reveal-delay: 90ms">
+    {
+      dated.map((item) => (
+        <li class="grid grid-cols-[3.25rem_1fr] gap-x-5 border-b border-[var(--color-rule)] py-5 md:grid-cols-[6.5rem_1fr] md:gap-x-10 md:py-6">
+          <span class="eyebrow eyebrow-plain tnum pt-1 text-[var(--color-ink-faint)]">
+            {item.year}
+          </span>
+          <p class="text-[0.9375rem] leading-relaxed text-[var(--color-ink-dim)]">{item.text}</p>
+        </li>
+      ))
+    }
+  </ol>
+</section>

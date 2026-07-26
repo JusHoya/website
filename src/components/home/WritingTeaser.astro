@@ -1,0 +1,207 @@
+---
+/* ===========================================================================
+   WRITING
+   ---------------------------------------------------------------------------
+   Compact, rule-separated list. Date and kind in mono on the left rail, title
+   and summary in the reading column.
+   =========================================================================== */
+
+import type { CollectionEntry } from 'astro:content';
+import { url } from '@/lib/url';
+
+interface Props {
+  entries: CollectionEntry<'writing'>[];
+}
+
+const { entries } = Astro.props;
+
+const fmt = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+const items = entries.map((entry, i) => ({
+  entry,
+  iso: entry.data.date.toISOString().slice(0, 10),
+  stamp: fmt.format(entry.data.date).toUpperCase(),
+  delay: `${i * 80}ms`,
+}));
+---
+
+<section id="writing" class="section-tight" aria-labelledby="writing-title">
+  <div class="shell">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-4">
+      <div>
+        <p class="eyebrow" data-reveal>Writing</p>
+        <h2 id="writing-title" class="head-title" data-reveal style="--reveal-delay: 60ms">
+          Autonomy, navigation, and what provable safety has to mean.
+        </h2>
+      </div>
+      <a href={url('/writing')} class="all-link link-underline" data-reveal>
+        All writing
+        <span aria-hidden="true">&#8594;</span>
+      </a>
+    </div>
+
+    <hr class="rule mt-10" />
+
+    <ul class="list">
+      {
+        items.map((item) => (
+          <li class="item" data-reveal style={`--reveal-delay: ${item.delay}`}>
+            <a href={url(`/writing/${item.entry.id}`)} class="item-link">
+              <span class="item-meta">
+                <time class="item-date tnum" datetime={item.iso}>
+                  {item.stamp}
+                </time>
+                <span class="item-kind">{item.entry.data.kind}</span>
+              </span>
+              <div class="item-body">
+                <h3 class="item-title">{item.entry.data.title}</h3>
+                <span class="item-summary">{item.entry.data.summary}</span>
+              </div>
+              <span class="item-arrow" aria-hidden="true">
+                &#8594;
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <hr class="rule" />
+  </div>
+</section>
+
+<style>
+  .head-title {
+    margin-top: 1.5rem;
+    max-width: 32rem;
+    font-size: clamp(1.375rem, 1.1rem + 1.1vw, 1.875rem);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  .all-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-ink);
+  }
+
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .item {
+    border-bottom: 1px solid var(--color-rule);
+  }
+  .item:last-child {
+    border-bottom: 0;
+  }
+
+  .item-link {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.75rem 2.5rem;
+    padding-block: 1.75rem;
+    text-decoration: none;
+    transition: background-color 0.4s var(--ease-out-expo);
+  }
+
+  @media (min-width: 768px) {
+    .item-link {
+      grid-template-columns: 11rem minmax(0, 1fr) auto;
+      align-items: start;
+      padding-inline: 0.75rem;
+      margin-inline: -0.75rem;
+      border-radius: 0.5rem;
+    }
+    .item-link:hover {
+      background-color: color-mix(in oklab, var(--color-panel) 55%, transparent);
+    }
+  }
+
+  .item-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding-top: 0.25rem;
+  }
+
+  .item-date {
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: 0.1em;
+    color: var(--color-ink-mute);
+  }
+
+  .item-kind {
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-violet-glow);
+  }
+
+  .item-body {
+    display: block;
+    min-width: 0;
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 768px) {
+    .item-body {
+      grid-column: auto;
+    }
+  }
+
+  .item-title {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+
+  .item-summary {
+    display: block;
+    margin-top: 0.625rem;
+    max-width: 46rem;
+    font-size: 0.9375rem;
+    line-height: 1.7;
+    color: var(--color-ink-mute);
+  }
+
+  .item-arrow {
+    display: none;
+    font-family: var(--font-mono);
+    color: var(--color-ink-faint);
+    padding-top: 0.25rem;
+    transition:
+      transform 0.4s var(--ease-out-expo),
+      color 0.4s var(--ease-out-expo);
+  }
+
+  @media (min-width: 768px) {
+    .item-arrow {
+      display: block;
+    }
+    .item-link:hover .item-arrow {
+      color: var(--color-violet-glow);
+      transform: translateX(4px);
+    }
+  }
+</style>

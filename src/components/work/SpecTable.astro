@@ -1,0 +1,49 @@
+---
+/* ===========================================================================
+   SPEC TABLE — role, period, status, organisation, source.
+   A hairline cell grid rather than a list: this is the drawing-title-block of
+   the case study and it should read like one. Column count follows the row
+   count so there is never a dead cell at the end of the run.
+   =========================================================================== */
+
+interface Row {
+  label: string;
+  value: string;
+}
+
+interface Props {
+  rows: Row[];
+  class?: string;
+}
+
+const { rows, class: className } = Astro.props;
+
+/* On the two-column mobile layout an odd row count would leave a hole showing
+   the rule colour through the gap. The last cell spans the full width instead,
+   and returns to a single column once the grid opens up. */
+const oddTail = rows.length % 2 === 1;
+---
+
+<dl
+  class:list={[
+    'grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[var(--color-rule)] bg-[var(--color-rule)] lg:grid-cols-[repeat(var(--spec-cols),minmax(0,1fr))]',
+    className,
+  ]}
+  style={`--spec-cols:${rows.length}`}
+>
+  {
+    rows.map((row, i) => (
+      <div
+        class:list={[
+          'bg-[var(--color-hull)] px-5 py-5',
+          oddTail && i === rows.length - 1 && 'col-span-2 lg:col-span-1',
+        ]}
+      >
+        <dt class="font-[family-name:var(--font-mono)] text-[0.625rem] tracking-[0.14em] uppercase text-[var(--color-ink-faint)]">
+          {row.label}
+        </dt>
+        <dd class="mt-2.5 text-[0.9375rem] leading-snug text-[var(--color-ink)]">{row.value}</dd>
+      </div>
+    ))
+  }
+</dl>

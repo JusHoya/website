@@ -1,0 +1,173 @@
+---
+/* ===========================================================================
+   HEADLINE STATS
+   ---------------------------------------------------------------------------
+   Four numbers, each independently verifiable from the résumé or from a public
+   repository. Presented as an instrument readout: mono labels, huge tabular
+   numerals, hairline rules doing the structural work.
+   =========================================================================== */
+
+import { headlineStats } from '@/data/site';
+
+const cells = headlineStats.map((s, i) => ({
+  ...s,
+  index: String(i + 1).padStart(2, '0'),
+  delay: `${i * 90}ms`,
+}));
+---
+
+<section id="record" class="section-tight" aria-labelledby="record-title">
+  <div class="shell">
+    <div class="flex items-baseline justify-between gap-6">
+      <p class="eyebrow" data-reveal>Record</p>
+      <p class="head-note" data-reveal>Verifiable from the résumé or the repositories</p>
+    </div>
+    <h2 id="record-title" class="sr-only">Career record in four numbers</h2>
+
+    <hr class="rule mt-6" />
+
+    <dl class="readout">
+      {
+        cells.map((c) => (
+          <div class="cell" data-reveal style={`--reveal-delay: ${c.delay}`}>
+            <dt>
+              <span class="cell-index tnum">{c.index}</span>
+              <span class="cell-label">{c.label}</span>
+            </dt>
+            <dd>
+              <span class="cell-figure">
+                <span class="cell-value tnum">{c.value}</span>
+                <span class="cell-unit">{c.unit}</span>
+              </span>
+              <span class="cell-note">{c.note}</span>
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+
+    <hr class="rule" />
+  </div>
+</section>
+
+<style>
+  .head-note {
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-ink-faint);
+    text-align: right;
+  }
+
+  .readout {
+    display: grid;
+    grid-template-columns: 1fr;
+    margin: 0;
+  }
+
+  .cell {
+    padding: 1.75rem 0;
+    border-bottom: 1px solid var(--color-rule);
+    min-width: 0;
+  }
+  .cell:last-child {
+    border-bottom: 0;
+  }
+
+  @media (min-width: 640px) {
+    .readout {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .cell {
+      padding: 1.75rem 1.75rem 1.75rem 0;
+    }
+    .cell:nth-child(even) {
+      padding-left: 1.75rem;
+      border-left: 1px solid var(--color-rule);
+    }
+    .cell:nth-last-child(-n + 2) {
+      border-bottom: 0;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .readout {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .cell {
+      padding: 2.25rem 1.5rem 2.25rem 1.5rem;
+      border-bottom: 0;
+      border-left: 1px solid var(--color-rule);
+    }
+    .cell:first-child {
+      padding-left: 0;
+      border-left: 0;
+    }
+    .cell:nth-child(even) {
+      padding-left: 1.5rem;
+    }
+    .cell:last-child {
+      padding-right: 0;
+    }
+  }
+
+  .cell dt {
+    display: flex;
+    align-items: baseline;
+    gap: 0.625rem;
+  }
+
+  .cell-index {
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: 0.1em;
+    color: var(--color-violet);
+    flex: none;
+  }
+
+  .cell-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    line-height: 1.4;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-ink-mute);
+  }
+
+  .cell dd {
+    margin: 0;
+  }
+
+  .cell-figure {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+
+  .cell-value {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(3rem, 2.1rem + 3.4vw, 4.5rem);
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+    color: var(--color-ink);
+  }
+
+  .cell-unit {
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-cyan);
+  }
+
+  .cell-note {
+    display: block;
+    margin-top: 0.875rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--color-ink-faint);
+  }
+</style>

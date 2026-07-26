@@ -1,0 +1,155 @@
+---
+/* ===========================================================================
+   CLOSING
+   ---------------------------------------------------------------------------
+   The register here is established authority, not availability. It names the
+   three conversations worth the calendar time and stops.
+   =========================================================================== */
+
+import { site } from '@/data/site';
+import { url } from '@/lib/url';
+
+const lines = [
+  'An architecture that has to survive a review.',
+  'A navigation-performance claim that needs an independent assessment.',
+  'An engineering organization putting agent teams on real work, and needing the verification discipline that makes their output admissible.',
+];
+---
+
+<section id="engage" class="section" aria-labelledby="engage-title">
+  <div class="shell">
+    <div class="cta panel" data-ticks data-reveal>
+      <div class="grid-field cta-field" aria-hidden="true"></div>
+
+      <div class="cta-inner">
+        <p class="eyebrow">Engage</p>
+
+        <h2 id="engage-title" class="cta-title text-display-sm">
+          Three conversations are worth the calendar time.
+        </h2>
+
+        <ol class="cta-list">
+          {
+            lines.map((line, i) => (
+              <li>
+                <span class="cta-index tnum">{String(i + 1).padStart(2, '0')}</span>
+                <span class="cta-line">{line}</span>
+              </li>
+            ))
+          }
+        </ol>
+
+        <p class="cta-close">
+          Advisory, technical review, speaking, and practice-building. Bring the hard version of
+          the question.
+        </p>
+
+        <div class="cta-actions">
+          <a href={url('/contact')} class="btn btn-primary">
+            Start a conversation
+            <span aria-hidden="true">&#8594;</span>
+          </a>
+          <a href={url('/resume')} class="btn btn-ghost">Résumé</a>
+        </div>
+
+        <p class="cta-foot">
+          <span>{site.location}</span>
+          <span aria-hidden="true" class="cta-foot-sep">/</span>
+          <span>{site.role}, {site.org}</span>
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .cta {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .cta-field {
+    position: absolute;
+    inset: 0;
+    opacity: 0.45;
+    pointer-events: none;
+    -webkit-mask-image: radial-gradient(110% 100% at 0% 100%, #000, transparent 72%);
+    mask-image: radial-gradient(110% 100% at 0% 100%, #000, transparent 72%);
+  }
+
+  .cta-inner {
+    position: relative;
+    padding: clamp(2rem, 5vw, 4.5rem);
+    max-width: 58rem;
+  }
+
+  .cta-title {
+    margin-top: 1.75rem;
+    max-width: 24ch;
+    color: var(--color-ink);
+  }
+
+  .cta-list {
+    list-style: none;
+    margin: clamp(2rem, 4vw, 2.75rem) 0 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+    max-width: 46rem;
+  }
+
+  .cta-list li {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: baseline;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .cta-index {
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: 0.14em;
+    color: var(--color-violet);
+  }
+
+  .cta-line {
+    font-size: 1rem;
+    line-height: 1.65;
+    color: var(--color-ink-dim);
+  }
+
+  .cta-close {
+    margin-top: clamp(2rem, 4vw, 2.75rem);
+    max-width: 42rem;
+    font-size: 1.0625rem;
+    line-height: 1.7;
+    color: var(--color-ink);
+  }
+
+  .cta-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.875rem;
+    margin-top: 2rem;
+  }
+
+  .cta-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.625rem;
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-rule);
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-ink-faint);
+  }
+
+  .cta-foot-sep {
+    color: var(--color-rule-bright);
+  }
+</style>

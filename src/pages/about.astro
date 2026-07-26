@@ -1,0 +1,50 @@
+---
+import Base from '@/layouts/Base.astro';
+import AboutIntro from '@/components/about/AboutIntro.astro';
+import CareerArc from '@/components/about/CareerArc.astro';
+import Principles from '@/components/about/Principles.astro';
+import Foundations from '@/components/about/Foundations.astro';
+import Recognition from '@/components/about/Recognition.astro';
+import { url } from '@/lib/url';
+
+const description =
+  'Melvin Hoyer III — eight years of guidance, navigation and control across five flight and defense programs, an engineering practice rebuilt around orchestrated AI agents in April 2025, and current research into formal verification for provable safety.';
+---
+
+<Base title="About" description={description}>
+  <AboutIntro />
+
+  <div class="shell">
+    <hr class="rule" />
+  </div>
+
+  <CareerArc />
+
+  <div class="shell">
+    <hr class="rule" />
+  </div>
+
+  <Principles />
+  <Foundations />
+  <Recognition />
+
+  <!-- Closing pointer: this page is the argument, the rest of the site is the
+       evidence, and the funnel is one link away. -->
+  <section class="section-tight shell" aria-label="Where to go next">
+    <div class="rule"></div>
+    <div
+      class="flex flex-col gap-8 pt-12 md:flex-row md:items-end md:justify-between"
+      data-reveal
+    >
+      <p
+        class="max-w-md font-[family-name:var(--font-display)] text-xl leading-snug font-semibold tracking-tight text-balance text-[var(--color-ink)] md:text-2xl"
+      >
+        This page is the argument. The case studies are the evidence.
+      </p>
+      <div class="flex flex-wrap gap-3">
+        <a href={url('/work')} class="btn btn-ghost">Read the work</a>
+        <a href={url('/contact')} class="btn btn-primary">Engagements</a>
+      </div>
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,98 @@
+---
+import { nav, site } from '@/data/site';
+import { url } from '@/lib/url';
+
+const year = new Date().getFullYear();
+---
+
+<footer data-site-footer class="relative mt-auto border-t border-[var(--color-rule)] bg-[var(--color-abyss)]">
+  <div class="grid-field pointer-events-none absolute inset-0 opacity-[0.35]"></div>
+
+  <div class="shell relative py-16 md:py-20">
+    <div class="grid gap-12 md:grid-cols-12">
+      <!-- Identity -->
+      <div class="md:col-span-5">
+        <p class="eyebrow">Melvin Hoyer III</p>
+        <p class="mt-5 max-w-sm text-lg leading-relaxed text-[var(--color-ink-dim)]">
+          Guidance, navigation and control — and the verification discipline that has to come
+          with it before anything learned is allowed to fly.
+        </p>
+        <p class="mt-6 font-[family-name:var(--font-mono)] text-xs tracking-[0.1em] text-[var(--color-ink-faint)] uppercase">
+          {site.location}
+        </p>
+      </div>
+
+      <!-- Nav -->
+      <nav class="md:col-span-3" aria-label="Footer">
+        <p class="eyebrow eyebrow-plain text-[var(--color-ink-faint)]">Index</p>
+        <ul class="mt-5 space-y-3">
+          {
+            nav.map((item) => (
+              <li>
+                <a
+                  href={url(item.href)}
+                  class="link-underline text-sm text-[var(--color-ink-mute)] transition-colors hover:text-[var(--color-ink)]"
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+
+      <!-- Elsewhere -->
+      <div class="md:col-span-4">
+        <p class="eyebrow eyebrow-plain text-[var(--color-ink-faint)]">Elsewhere</p>
+        <ul class="mt-5 space-y-3">
+          <li>
+            <a
+              href={site.linkedin}
+              rel="me noopener"
+              target="_blank"
+              class="link-underline inline-flex items-center gap-2 text-sm text-[var(--color-ink-mute)] transition-colors hover:text-[var(--color-ink)]"
+            >
+              LinkedIn
+              <span aria-hidden="true" class="text-[var(--color-ink-faint)]">↗</span>
+            </a>
+          </li>
+          <li>
+            <a
+              href={site.github}
+              rel="me noopener"
+              target="_blank"
+              class="link-underline inline-flex items-center gap-2 text-sm text-[var(--color-ink-mute)] transition-colors hover:text-[var(--color-ink)]"
+            >
+              GitHub — 10 public repositories
+              <span aria-hidden="true" class="text-[var(--color-ink-faint)]">↗</span>
+            </a>
+          </li>
+          <li>
+            <a
+              href={`mailto:${site.email}`}
+              class="link-underline inline-flex items-center gap-2 text-sm text-[var(--color-ink-mute)] transition-colors hover:text-[var(--color-ink)]"
+            >
+              {site.email}
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <hr class="rule my-12" />
+
+    <div class="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
+      <p class="max-w-2xl text-xs leading-relaxed text-[var(--color-ink-faint)]">
+        Views expressed here are Melvin's own and do not represent The Boeing Company or any
+        customer. Every entry on this site names its source — his own résumé, a public
+        open-source repository, or a private personal project identified as such. No
+        proprietary, export-controlled, or classified information appears anywhere in it.
+      </p>
+      <p
+        class="shrink-0 font-[family-name:var(--font-mono)] text-[0.65rem] tracking-[0.14em] text-[var(--color-ink-faint)] uppercase"
+      >
+        © {year} Melvin Hoyer III
+      </p>
+    </div>
+  </div>
+</footer>
