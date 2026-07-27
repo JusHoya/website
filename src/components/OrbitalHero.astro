@@ -204,10 +204,26 @@ const fallbackSvg = [
 
           <div class="hero-telemetry-head">
             <span class="eyebrow eyebrow-plain">Sim &middot; reference trans-lunar profile</span>
+
             <span class="hero-scroll-cue" aria-hidden="true">
               <span class="hero-scroll-label">Scroll to fly</span>
               <span class="hero-scroll-track"><span class="hero-scroll-dot"></span></span>
             </span>
+
+            <!-- Flight mode. Below the desktop breakpoint the copy occupies the
+                 whole 414px-wide frame, so the scene survives only as texture
+                 behind the headline and the plan view has nowhere to go. This
+                 is the way in: it clears the copy out of the way on demand
+                 rather than compromising the default composition for everyone.
+                 Rendered as a real button, and hidden entirely on desktop where
+                 the layout already gives the scene its own half of the screen. -->
+            <button type="button" class="hero-flight" data-hero-flight aria-pressed="false">
+              <span data-hero-flight-label>View flight</span>
+              <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path class="hero-flight-open" d="M6 2.5H2.5V6M10 13.5h3.5V10" stroke-linecap="round"></path>
+                <path class="hero-flight-close" d="M4 4l8 8M12 4l-8 8" stroke-linecap="round"></path>
+              </svg>
+            </button>
           </div>
 
           <dl class="hero-readout panel" data-ticks>
@@ -653,72 +669,6 @@ const fallbackSvg = [
     gap: 0.875rem;
   }
 
-  /* --- SHORT VIEWPORTS -----------------------------------------------------
-     The stage is pinned at 100svh with `overflow: hidden`, so anything the
-     copy stack cannot fit is not scrolled to — it is cut off and gone.
-
-     This block used to be gated `(min-width: 900px) and (max-height: 780px)`,
-     which meant every phone in landscape fell straight through it: measured
-     overflow was 226px at 740x360, 206px at 844x390, 204px at 667x375 and
-     132px at 360x640 portrait, slicing the readout and the whole progress bar
-     off the bottom. The width guard is gone — a short viewport is a short
-     viewport at any width. --- */
-  @media (max-height: 780px) {
-    .hero-copy {
-      gap: 1rem;
-      padding-top: calc(var(--nav-h) + 0.75rem);
-    }
-    .hero-headline {
-      max-width: 40rem;
-    }
-    .hero-subhead {
-      margin-top: 0.75rem;
-    }
-    .hero-lede {
-      margin-top: 0.875rem;
-      font-size: 0.9375rem;
-      line-height: 1.55;
-    }
-    .hero-actions {
-      margin-top: 1.25rem;
-    }
-  }
-
-  /* Below ~600px of height the tightened rhythm is still not enough — at
-     900x414 it left 127px clipped. Name, role, lede, two buttons and a
-     four-field readout need more room than exists, so something has to yield.
-     The lede goes: it is the one element whose job is done again by the
-     Positioning section immediately below the hero, whereas the CTAs and the
-     telemetry have no second home on the page. */
-  @media (max-height: 600px) {
-    .hero-lede {
-      display: none;
-    }
-    .hero-copy {
-      gap: 0.75rem;
-      padding-top: calc(var(--nav-h) + 0.5rem);
-      padding-bottom: 0.875rem;
-    }
-    .hero-headline h1 {
-      font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
-    }
-    .hero-subhead {
-      margin-top: 0.5rem;
-      font-size: clamp(0.9rem, 0.8rem + 0.4vw, 1.05rem);
-    }
-    .hero-actions {
-      margin-top: 1rem;
-    }
-    .hero-telemetry-head {
-      margin-bottom: 0.375rem;
-    }
-    .hero-field {
-      padding: 0.5rem 0.75rem;
-    }
-    .hero-field dd {
-      margin-top: 0.25rem;
-    }
-  }
 
   /* --- Telemetry --- */
   .hero-telemetry {
@@ -893,6 +843,103 @@ const fallbackSvg = [
     will-change: transform;
   }
 
+  /* ---------------------------------------------------------------------
+     FLIGHT MODE  (mobile only)
+     ---------------------------------------------------------------------
+     Desktop gives the scene the right half of the screen and needs none of
+     this, so the control does not exist there. --------------------------- */
+  .hero-flight {
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+    flex: none;
+    padding: 0.4375rem 0.6875rem;
+    border: 1px solid var(--color-rule-bright);
+    border-radius: 0.375rem;
+    background: color-mix(in oklab, var(--color-hull) 78%, transparent);
+    backdrop-filter: blur(10px);
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-ink-dim);
+    cursor: pointer;
+    transition:
+      border-color 0.25s var(--ease-out-expo),
+      color 0.25s var(--ease-out-expo);
+  }
+
+  .hero-flight svg {
+    width: 0.75rem;
+    height: 0.75rem;
+    flex: none;
+  }
+
+  .hero-flight:hover,
+  .hero-flight:focus-visible {
+    border-color: var(--color-violet);
+    color: var(--color-ink);
+  }
+
+  /* One icon, two states — no second SVG to keep in sync. */
+  .hero-flight .hero-flight-close,
+  .hero-flight[aria-pressed='true'] .hero-flight-open {
+    display: none;
+  }
+  .hero-flight[aria-pressed='true'] .hero-flight-close {
+    display: block;
+  }
+
+  @media (max-width: 63.99rem) {
+    .hero-flight {
+      display: inline-flex;
+    }
+
+    /* The animated cue promises something the mobile layout cannot deliver;
+       the button is the honest version of it.
+
+       Scoped through the parent deliberately. `.hero-scroll-cue` is defined
+       further down this file, and a bare class selector here would lose to it
+       on source order — media queries contribute no specificity of their own. */
+    .hero-telemetry-head .hero-scroll-cue {
+      display: none;
+    }
+
+    /* The copy steps back rather than unmounting, so returning is instant and
+       nothing reflows. `inert` is applied in the script alongside this, which
+       is what actually takes the faded links out of the tab order — opacity
+       alone would leave invisible focus targets behind. */
+    [data-flight='on'] .hero-copy > .eyebrow,
+    [data-flight='on'] .hero-headline {
+      opacity: 0;
+      transition: opacity 0.45s var(--ease-out-expo);
+      pointer-events: none;
+    }
+
+    [data-flight='on'] .hero-portrait,
+    [data-flight='on'] .hero-dim {
+      opacity: 0;
+    }
+
+    /* The scrim exists to hold copy at AA over the scene. With the copy gone
+       it is only costing contrast on the thing the visitor asked to see. */
+    [data-flight='on'] .hero-scrim {
+      opacity: 0.25;
+      transition: opacity 0.45s var(--ease-out-expo);
+    }
+
+    /* `:not([hidden])` matters: the panel stays hidden until the script
+       confirms it can paint it, and a bare `display: block` here would
+       resurrect an empty box on any device where WebGL never started. */
+    [data-flight='on'] .hero-plan:not([hidden]) {
+      display: block;
+      right: 50%;
+      translate: 50% 0;
+      bottom: calc(100% + 1.25rem);
+      width: min(62vw, 15rem);
+    }
+  }
+
   .hero-credit {
     margin: 0.5rem 0 0;
     font-family: var(--font-mono);
@@ -982,9 +1029,175 @@ const fallbackSvg = [
       transition: none;
     }
   }
+  /* =====================================================================
+     RESPONSIVE TIERS — kept last on purpose.
+     Media queries add no specificity of their own, so a tier that sits
+     above the rule it means to override silently loses on source order.
+     Three declarations here were dead for exactly that reason:
+     .hero-field, .hero-progress and .hero-telemetry-head are all defined
+     in the Telemetry section below where these tiers used to live.
+     Anything viewport-conditional belongs at the bottom of this block.
+     ===================================================================== */
+
+  /* --- SHORT VIEWPORTS -----------------------------------------------------
+     The stage is pinned at 100svh with `overflow: hidden`, so anything the
+     copy stack cannot fit is not scrolled to — it is cut off and gone.
+
+     This block used to be gated `(min-width: 900px) and (max-height: 780px)`,
+     which meant every phone in landscape fell straight through it: measured
+     overflow was 226px at 740x360, 206px at 844x390, 204px at 667x375 and
+     132px at 360x640 portrait, slicing the readout and the whole progress bar
+     off the bottom. The width guard is gone — a short viewport is a short
+     viewport at any width. --- */
+  @media (max-height: 780px) {
+    .hero-copy {
+      gap: 1rem;
+      padding-top: calc(var(--nav-h) + 0.75rem);
+    }
+    .hero-headline {
+      max-width: 40rem;
+    }
+    .hero-subhead {
+      margin-top: 0.75rem;
+    }
+    .hero-lede {
+      margin-top: 0.875rem;
+      font-size: 0.9375rem;
+      line-height: 1.55;
+    }
+    .hero-actions {
+      margin-top: 1.25rem;
+    }
+  }
+
+  /* Below ~600px of height the tightened rhythm is still not enough — at
+     900x414 it left 127px clipped. Name, role, lede, two buttons and a
+     four-field readout need more room than exists, so something has to yield.
+     The lede goes: it is the one element whose job is done again by the
+     Positioning section immediately below the hero, whereas the CTAs and the
+     telemetry have no second home on the page. */
+  @media (max-height: 600px) {
+    .hero-lede {
+      display: none;
+    }
+    .hero-copy {
+      gap: 0.75rem;
+      padding-top: calc(var(--nav-h) + 0.5rem);
+      padding-bottom: 0.875rem;
+    }
+    .hero-headline h1 {
+      font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
+    }
+    .hero-subhead {
+      margin-top: 0.5rem;
+      font-size: clamp(0.9rem, 0.8rem + 0.4vw, 1.05rem);
+    }
+    .hero-actions {
+      margin-top: 1rem;
+    }
+    .hero-telemetry-head {
+      margin-bottom: 0.375rem;
+    }
+    .hero-field {
+      padding: 0.5rem 0.75rem;
+    }
+    .hero-field dd {
+      margin-top: 0.25rem;
+    }
+  }
+
+  /* Small phones in portrait. A 360x640-class device keeps more than 600px of
+     height, so the tier above never fires — but at 360px wide the lede wraps to
+     six lines and pushes the readout 32px off the bottom of a stage that
+     cannot scroll. Short AND narrow is its own case. */
+  @media (max-height: 700px) and (max-width: 30rem) {
+    .hero-lede {
+      display: none;
+    }
+  }
+
+  /* Landscape phones. The tier above already makes the stack fit here by
+     dropping the lede; this only buys back headroom for the case a real device
+     cannot be tested for — browser chrome eating the visual viewport below the
+     nominal 360px. Nothing visible is removed. */
+  @media (max-height: 440px) {
+    .hero-copy {
+      padding-top: calc(var(--nav-h) + 0.25rem);
+      padding-bottom: 0.375rem;
+      gap: 0.5rem;
+    }
+    .hero-actions {
+      margin-top: 0.75rem;
+    }
+    .hero-field {
+      padding: 0.4375rem 0.625rem;
+    }
+    .hero-telemetry-head {
+      margin-bottom: 0.25rem;
+    }
+    .hero-progress {
+      margin-top: 0.375rem;
+    }
+  }
+
+  /* Very narrow phones (320px-class). The readout falls to a 2x2 grid here, so
+     it is twice as tall as it is on a wider screen at the same viewport height. */
+  @media (max-width: 22.5rem) {
+    .hero-copy {
+      gap: 0.5rem;
+    }
+    .hero-field {
+      padding: 0.5rem 0.75rem;
+    }
+    .hero-actions {
+      margin-top: 1rem;
+    }
+    .hero-progress {
+      margin-top: 0.375rem;
+    }
+  }
+
 </style>
 
 <script>
+  /* Flight mode — deliberately here rather than in the WebGL module. It is a
+     pure DOM concern, it must work when three.js never loads (the SVG scene is
+     just as obscured by the copy on a phone), and it must not wait on a 600 KB
+     chunk before the button does anything. */
+  (() => {
+    const bind = () => {
+      const root = document.querySelector<HTMLElement>('[data-orbital-hero]');
+      const btn = root?.querySelector<HTMLButtonElement>('[data-hero-flight]');
+      const label = btn?.querySelector<HTMLElement>('[data-hero-flight-label]');
+      if (!root || !btn || root.dataset.flightInit === '1') return;
+      root.dataset.flightInit = '1';
+
+      // Everything the visitor asked to see past. Faded by CSS; made inert here
+      // so the links inside are not still focusable while invisible.
+      const stepBack = [
+        ...root.querySelectorAll<HTMLElement>('.hero-copy > .eyebrow, .hero-headline'),
+      ];
+
+      const set = (on: boolean) => {
+        if (on) root.dataset.flight = 'on';
+        else delete root.dataset.flight;
+        btn.setAttribute('aria-pressed', String(on));
+        if (label) label.textContent = on ? 'Show intro' : 'View flight';
+        for (const el of stepBack) el.inert = on;
+      };
+
+      btn.addEventListener('click', () => set(btn.getAttribute('aria-pressed') !== 'true'));
+
+      // A mode you can enter needs a way out that is not a hunt for the button.
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && root.dataset.flight === 'on') set(false);
+      });
+    };
+
+    bind();
+    document.addEventListener('astro:page-load', bind);
+  })();
+
   /* The three.js scene lives in its own chunk and is fetched lazily, so a
      visitor who never sees the hero never pays for it — and a chunk that
      fails to load simply leaves the SVG scene in place. */
