@@ -138,6 +138,11 @@ If you re-fetch any of these, keep the credit line in `OrbitalHero.astro` accura
 `docs/BRIEF.md` is the build brief: voice, disclosure boundary, design system, and the
 technical rules. Read it before making a substantive change.
 
+[`docs/FUTURE-WORK.md`](docs/FUTURE-WORK.md) lists the known, deliberate gaps — what is
+wrong, why it is still open, and what "done" looks like. The live one that matters: ten
+writing entries link "Originally published on LinkedIn" at the profile rather than at the
+article.
+
 ## Conventions
 
 - **Design tokens, never hex.** Colour, type, spacing, and easing are CSS custom properties
