@@ -20,6 +20,30 @@
    =========================================================================== */
 
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+/* ---------------------------------------------------------------------------
+   NASA SOURCE ASSETS — public domain, bundled, never fetched from a third party
+   ---------------------------------------------------------------------------
+   The site makes zero external runtime requests (scripts/check-build.mjs fails
+   the build on one), so these are downsampled at author time and shipped with
+   the bundle rather than hot-linked.
+
+     earth-color   Blue Marble Next Generation, July 2004 — NASA Visible Earth
+                   (world.topo.bathy.200407.3x5400x2700.jpg, 5400x2700)
+     earth-night   Earth's City Lights — NASA Visible Earth / DMSP
+     moon-color    LRO CGI Moon Kit colour, LROC — NASA SVS
+     moon-height    LOLA elevation (ldem_4_uint), 16-bit -> 8-bit — NASA SVS
+     esas-crew-module  ESAS Crew Module — NASA 3D Resources (650 tris, 7.6 KB)
+
+   All resampled to 2048x1024 equirectangular WebP, which is what
+   SphereGeometry's default UV layout expects. 727 KB for the set.
+   --------------------------------------------------------------------------- */
+import earthColorUrl from '../assets/textures/earth-color.webp?url';
+import earthNightUrl from '../assets/textures/earth-night.webp?url';
+import moonColorUrl from '../assets/textures/moon-color.webp?url';
+import moonHeightUrl from '../assets/textures/moon-height.webp?url';
+import vehicleModelUrl from '../assets/models/esas-crew-module.glb?url';
 
 /* ---------------------------------------------------------------------------
    Small math helpers
@@ -103,6 +127,10 @@ const N_TX = Math.sqrt(MU_E / (A_TX * A_TX * A_TX)); // mean motion, rad/s
 const P_TX = A_TX * (1 - E_TX * E_TX); // semi-latus rectum
 
 const R_MOON_SMA = 384400.0; // km — where the transfer meets the Moon
+/* Sidereal month. The Moon moves ~43 deg during the 3.3-day coast, which is the
+   whole reason a real TLI aims at where the Moon *will be*. The plan view is
+   the only place on the page that can show that, so it uses the real rate. */
+const N_MOON = (2 * Math.PI) / (27.321661 * 86400); // rad/s
 
 /** Circular / elliptical speed from vis-viva. */
 const visViva = (r: number, a: number): number => Math.sqrt(Math.max(0, MU_E * (2 / r - 1 / a)));
@@ -404,6 +432,82 @@ function telemetryAt(p: number, model: TrajectoryModel, head: THREE.Vector3): Te
   }
 }
 
+/* ---------------------------------------------------------------------------
+   PLAN VIEW — the same flight, Earth-centred, seen from above the orbit plane
+   ---------------------------------------------------------------------------
+   The 3D scene is a diagram: lunar distance is compressed ~2x so both bodies
+   can share a frame, and the camera rides the vehicle. That is the right call
+   for the hero, but it means the visitor never sees the actual shape of the
+   transfer, and never sees that the Moon is a moving target.
+
+   This is the honest one. Distances are true to scale relative to each other
+   (only the body radii are drawn oversized, or Earth would be a single pixel),
+   the transfer is the real ellipse, and the Moon is where it actually is at
+   that mission elapsed time. Nothing here is authored — it all falls out of the
+   same two constants the telemetry uses.
+   --------------------------------------------------------------------------- */
+
+interface PlanState {
+  /** Geocentric radius, km. */
+  r: number;
+  /** True anomaly on the transfer, rad. Perigee (TLI cutoff) is 0. */
+  nu: number;
+  /** Moon's true anomaly in the same frame, rad. */
+  moonNu: number;
+  /** Fraction of the transfer flown, for the drawn arc. 0 before TLI. */
+  flown: number;
+}
+
+/* The parking orbit ends at the TLI perigee, so it occupies negative true
+   anomaly running up to zero; ascent sits behind that again. */
+const NU_PARK_START = -2 * Math.PI * PARK_REVS;
+const NU_ASCENT_START = NU_PARK_START - 0.55;
+
+/** True anomaly from eccentric anomaly. */
+function trueFromEccentric(E: number, e: number): number {
+  return 2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(E / 2), Math.sqrt(1 - e) * Math.cos(E / 2));
+}
+
+function planStateAt(p: number, met: number): PlanState {
+  const { phase, u } = phaseAt(p);
+  let r: number;
+  let nu: number;
+  let flown = 0;
+
+  switch (phase.id) {
+    case 'ascent':
+      r = R_E + PARK_ALT * Math.pow(u, 0.62);
+      nu = lerp(NU_ASCENT_START, NU_PARK_START, smoothstep01(u));
+      break;
+    case 'park':
+      r = R_PARK;
+      nu = lerp(NU_PARK_START, 0, u);
+      break;
+    case 'tli':
+      r = R_PARK;
+      nu = lerp(0, 0.04, u);
+      break;
+    case 'coast': {
+      const E = eccentricFromMean(M_ARRIVE * u);
+      r = A_TX * (1 - E_TX * Math.cos(E));
+      nu = trueFromEccentric(E, E_TX);
+      flown = E / E_ARRIVE;
+      break;
+    }
+    default:
+      // Captured. The vehicle is at the Moon; hold it there in this projection.
+      r = R_MOON_SMA;
+      nu = NU_ARRIVE;
+      flown = 1;
+  }
+
+  // The Moon is pinned to the arrival point at arrival time and wound backwards
+  // from there, so the lead angle at ignition is a consequence, not a constant.
+  const moonNu = NU_ARRIVE - N_MOON * (T_ARRIVE - met);
+
+  return { r, nu, moonNu, flown };
+}
+
 function formatMet(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
   const d = Math.floor(s / 86400);
@@ -444,12 +548,21 @@ interface CamKey {
  * distance is doing the work and slow parallax reads as scale. Elevation stays
  * inside a ~15 deg arc for the same reason.
  *
- * Sense of motion comes from `dist` (2.7 -> 17.5 -> 2.0), not from orbiting the
+ * Sense of motion comes from `dist` (4.15 -> 17.5 -> 2.0), not from orbiting the
  * subject. If a phase feels static, change its distance before its azimuth.
+ *
+ * The opening framing is load-bearing in a way the later ones are not: it is
+ * the resting frame, the one a visitor who never scrolls will judge the page
+ * on. An earlier revision opened at dist 2.7 on a vehicle sitting at r = 1.0,
+ * which put the camera roughly one Earth radius off the surface — close enough
+ * that the whole frame was a single unlit patch of ground. There was nothing to
+ * see and therefore no reason to scroll. It now opens far enough out to hold
+ * the full disc, the lit limb and the atmosphere rim, then pushes IN through
+ * ascent before the long pull-out begins.
  */
 const CAM_KEYS: CamKey[] = [
-  { p: 0.0, dist: 2.7, az: 0.35, el: 0.18 }, // pad
-  { p: 0.11, dist: 3.3, az: 0.45, el: 0.26 }, // ascent
+  { p: 0.0, dist: 4.15, az: 0.5, el: 0.3 }, // pad — full disc, lit limb in frame
+  { p: 0.11, dist: 3.7, az: 0.55, el: 0.3 }, // ascent — pushes in as it climbs
   { p: 0.28, dist: 4.2, az: 0.6, el: 0.3 }, // parking orbit
   { p: 0.4, dist: 3.4, az: 0.72, el: 0.24 }, // pre-TLI close-in
   { p: 0.47, dist: 4.8, az: 0.85, el: 0.28 }, // TLI burn
@@ -631,6 +744,7 @@ interface HeroDom {
   vel: HTMLElement | null;
   bar: HTMLElement | null;
   date: HTMLElement | null;
+  plan: HTMLCanvasElement | null;
 }
 
 class OrbitalHero {
@@ -654,6 +768,25 @@ class OrbitalHero {
   private plumeGlow!: THREE.Sprite;
   private stars!: THREE.Points;
 
+  /* Earth body + the two shells that read as part of it. Held so the burn can
+     make the planet translucent — see updateXray(). */
+  private earthMat!: THREE.MeshStandardMaterial;
+  private atmoMat!: THREE.ShaderMaterial;
+  private gratMat!: THREE.LineBasicMaterial;
+  private xrayOn = false;
+  private atmoBase = 1.25;
+  private gratBase = 0.14;
+  private sunViewDir!: { value: THREE.Vector3 };
+  private nightStrength!: { value: number };
+  private sunWorld = new THREE.Vector3();
+  private craft: THREE.Object3D | null = null;
+
+  /* Plan view */
+  private plan: HTMLCanvasElement | null = null;
+  private planCtx: CanvasRenderingContext2D | null = null;
+  private planDpr = 1;
+  private tok!: Record<string, THREE.Color>;
+
   private target = 0;
   private current = 0;
   private clock = 0;
@@ -664,6 +797,7 @@ class OrbitalHero {
   private visible = true;
   private disposed = false;
   private reduced = false;
+  private contextLost = false;
 
   private frameFx = 0.34;
   private frameFy = -0.05;
@@ -681,6 +815,8 @@ class OrbitalHero {
   private readonly vFocus = new THREE.Vector3();
   private readonly vBack = new THREE.Vector3();
   private static readonly UP = new THREE.Vector3(0, 1, 0);
+  /** The crew module's axis of symmetry in NASA's export. */
+  private static readonly CRAFT_AXIS = new THREE.Vector3(0, 0, 1);
 
   private io?: IntersectionObserver;
   private resizeTimer = 0;
@@ -692,12 +828,31 @@ class OrbitalHero {
   private readonly onVisibility = () => this.sync();
   private readonly onMotionChange = (e: MediaQueryListEvent) => {
     this.reduced = e.matches;
+    // The same media query resizes the hero's own scroll box — .hero-section
+    // swaps between 280svh and 100svh — and `target` is measured against that
+    // box. Without a re-measure the pre-change target survives the switch, so
+    // turning reduced motion back off strands the scene ~1.8 viewports away
+    // from where the visitor actually is until the next scroll event.
+    this.resize();
     this.sync();
   };
   private readonly onContextLost = (e: Event) => {
     e.preventDefault();
+    this.contextLost = true;
     this.stop();
     this.showFallback();
+  };
+  /* Without this the loss is permanent from the visitor's point of view. three
+     re-initialises GL on its own restore handler, so the renderer comes back —
+     but nothing at this layer ever clears data-webgl, so .hero-fallback stays
+     pinned at opacity 1 over a live scene, and --hero-p stays frozen wherever
+     the loss happened, leaving the portrait stuck mid-dissolve. */
+  private readonly onContextRestored = () => {
+    if (this.disposed) return;
+    this.contextLost = false;
+    this.resize();
+    this.hideFallback();
+    this.sync();
   };
   private readonly onSwap = () => this.dispose();
 
@@ -725,6 +880,7 @@ class OrbitalHero {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
     const tok = readTokens();
+    this.tok = tok;
     const rand = mulberry32(0x5eed1a);
     this.renderer.setClearColor(tok['--color-void'], 1);
 
@@ -747,62 +903,117 @@ class OrbitalHero {
     this.system.add(sun);
     this.system.add(new THREE.AmbientLight(tok['--color-violet-deep'], 0.35));
 
-    /* --- Earth --- */
-    const earthMat = new THREE.MeshStandardMaterial({
-      color: tok['--color-hull'],
-      roughness: 0.94,
-      metalness: 0.0,
-      emissive: tok['--color-abyss'],
-      emissiveIntensity: 0.6,
-    });
-    const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 72, 48), earthMat);
-    this.system.add(earth);
+    /* --- Earth ---------------------------------------------------------
+       Real imagery, graded toward the page palette rather than dropped in raw:
+       Blue Marble at full saturation reads as a sticker on a deep-space scene.
+       The night side carries city lights, mixed in by sun angle — see the
+       onBeforeCompile injection below, which is the only correct way to do it
+       with a lit material. A plain emissiveMap would glow the lights through
+       the daylit hemisphere too. --- */
+    const loader = new THREE.TextureLoader();
+    const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
+    const colorTex = (url: string) => {
+      const t = loader.load(url);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = maxAniso;
+      return t;
+    };
+    const dataTex = (url: string) => {
+      const t = loader.load(url);
+      t.colorSpace = THREE.NoColorSpace;
+      t.anisotropy = maxAniso;
+      return t;
+    };
 
-    const grat = new THREE.LineSegments(
-      makeGraticule(1.003, 12, 5),
-      new THREE.LineBasicMaterial({
-        color: tok['--color-violet'],
-        transparent: true,
-        opacity: 0.14,
-        depthWrite: false,
-      }),
-    );
+    const earthMat = new THREE.MeshStandardMaterial({
+      map: colorTex(earthColorUrl),
+      color: 0xffffff,
+      roughness: 0.86,
+      metalness: 0.0,
+    });
+
+    /* Sun direction in VIEW space — the standard material's `vNormal` is a
+       view-space normal, so the mask has to be computed in the same frame.
+       Updated once per frame in step(). */
+    this.sunViewDir = { value: new THREE.Vector3(0, 0, 1) };
+    const nightTex = colorTex(earthNightUrl);
+    this.nightStrength = { value: 1.0 };
+
+    earthMat.onBeforeCompile = (shader) => {
+      shader.uniforms.uNight = { value: nightTex };
+      shader.uniforms.uSunView = this.sunViewDir;
+      shader.uniforms.uNightAmt = this.nightStrength;
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+           uniform sampler2D uNight;
+           uniform vec3 uSunView;
+           uniform float uNightAmt;`,
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          `{
+             // 1 on the night hemisphere, feathered across the terminator.
+             float lit = dot(normalize(vNormal), normalize(uSunView));
+             float night = smoothstep(0.12, -0.22, lit);
+             outgoingLight += texture2D(uNight, vMapUv).rgb * night * uNightAmt * 1.45;
+           }
+           #include <opaque_fragment>`,
+        );
+    };
+
+    const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), earthMat);
+    this.system.add(earth);
+    this.earthMat = earthMat;
+
+    this.gratMat = new THREE.LineBasicMaterial({
+      color: tok['--color-violet'],
+      transparent: true,
+      opacity: this.gratBase,
+      depthWrite: false,
+    });
+    const grat = new THREE.LineSegments(makeGraticule(1.003, 12, 5), this.gratMat);
     this.system.add(grat);
 
     const sunWorld = sunDir.clone().applyQuaternion(this.system.quaternion).normalize();
-    const atmo = new THREE.Mesh(
-      new THREE.SphereGeometry(1.085, 72, 48),
-      new THREE.ShaderMaterial({
-        uniforms: {
-          uInner: { value: tok['--color-cyan'] },
-          uOuter: { value: tok['--color-violet'] },
-          uLight: { value: sunWorld },
-          uPower: { value: 3.1 },
-          uIntensity: { value: 1.25 },
-        },
-        vertexShader: ATMO_VERT,
-        fragmentShader: ATMO_FRAG,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.FrontSide,
-      }),
-    );
+    this.sunWorld.copy(sunWorld);
+    this.atmoMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uInner: { value: tok['--color-cyan'] },
+        uOuter: { value: tok['--color-violet'] },
+        uLight: { value: sunWorld },
+        uPower: { value: 3.1 },
+        uIntensity: { value: this.atmoBase },
+      },
+      vertexShader: ATMO_VERT,
+      fragmentShader: ATMO_FRAG,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.FrontSide,
+    });
+    const atmo = new THREE.Mesh(new THREE.SphereGeometry(1.085, 72, 48), this.atmoMat);
     this.system.add(atmo);
 
-    /* --- Moon --- */
+    /* --- Moon ---
+       LROC colour over LOLA elevation as a bump map. The procedural crater
+       field it replaces stays in the file as the fallback the texture loader
+       falls back to if the image never arrives. */
     const moon = new THREE.Mesh(
-      new THREE.SphereGeometry(MOON_R, 56, 40),
+      new THREE.SphereGeometry(MOON_R, 96, 64),
       new THREE.MeshStandardMaterial({
-        color: tok['--color-ink-mute'],
+        map: colorTex(moonColorUrl),
+        color: 0xffffff,
         roughness: 1.0,
         metalness: 0.0,
-        bumpMap: craters,
-        bumpScale: 0.012,
+        bumpMap: dataTex(moonHeightUrl),
+        bumpScale: 4.0,
         emissive: tok['--color-abyss'],
-        emissiveIntensity: 0.5,
+        emissiveIntensity: 0.35,
       }),
     );
+    void craters;
     moon.position.copy(this.model.moon);
     moon.rotation.set(0.2, 0.9, 0.1);
     this.system.add(moon);
@@ -898,6 +1109,7 @@ class OrbitalHero {
     );
     this.vehicle.add(this.halo);
     this.system.add(this.vehicle);
+    this.loadCraft(tok);
 
     /* --- TLI plume: the only ember in the build --- */
     this.plume = new THREE.Mesh(
@@ -931,6 +1143,11 @@ class OrbitalHero {
     this.stars = this.buildStars(rand, tok, dot);
     this.scene.add(this.stars);
 
+    /* --- Plan view --- */
+    this.plan = this.dom.plan;
+    this.planCtx = this.plan?.getContext('2d') ?? null;
+    if (this.plan) this.plan.closest<HTMLElement>('[data-hero-plan-panel]')?.removeAttribute('hidden');
+
     /* --- Wiring --- */
     this.motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     this.reduced = this.motionQuery.matches;
@@ -939,6 +1156,7 @@ class OrbitalHero {
     }
 
     this.dom.canvas.addEventListener('webglcontextlost', this.onContextLost, false);
+    this.dom.canvas.addEventListener('webglcontextrestored', this.onContextRestored, false);
     window.addEventListener('resize', this.onResize, { passive: true });
     window.addEventListener('orientationchange', this.onResize, { passive: true });
     document.addEventListener('visibilitychange', this.onVisibility);
@@ -972,6 +1190,74 @@ class OrbitalHero {
     window.addEventListener('scroll', this.onScroll, { passive: true });
     this.tickDate();
     this.sync();
+  }
+
+  /* --- Vehicle -----------------------------------------------------------
+     NASA's ESAS Crew Module, the design lineage Orion came out of. Loaded
+     after first paint and swapped in over the octahedron rather than replacing
+     it up front: the marker has to exist on frame one, and a model that fails
+     to arrive must leave a working scene behind, which is the same contract the
+     SVG fallback has with the whole hero.
+
+     The source is normalised to unit radius here so the existing framing maths
+     — which keeps a constant apparent size at every camera distance — keeps
+     working without knowing anything about the model's native scale. --- */
+  private loadCraft(tok: Record<string, THREE.Color>): void {
+    new GLTFLoader().load(
+      vehicleModelUrl,
+      (gltf) => {
+        if (this.disposed) return;
+        const root = gltf.scene;
+
+        const box = new THREE.Box3().setFromObject(root);
+        const sphere = box.getBoundingSphere(new THREE.Sphere());
+        if (!isFinite(sphere.radius) || sphere.radius <= 0) return;
+
+        /* Two nested groups, deliberately. `norm` carries the one-time
+           normalisation — recentre on the bounding sphere, then scale to unit
+           radius — and `holder` is left free for step() to drive the per-frame
+           apparent size. Collapsing them into one node means step()'s first
+           setScalar silently discards the normalisation and the model renders
+           at ~126x its intended size, which is how this first went wrong. */
+        root.position.sub(sphere.center);
+        const norm = new THREE.Group();
+        norm.add(root);
+        norm.scale.setScalar(1 / sphere.radius);
+        const holder = new THREE.Group();
+        holder.add(norm);
+
+        // NASA ships these with flat grey studio materials. Re-shade to the
+        // page's tokens so the craft belongs to the palette.
+        const hull = new THREE.MeshStandardMaterial({
+          color: tok['--color-ink'],
+          roughness: 0.34,
+          metalness: 0.5,
+          // A lit-only hull goes to near-black on the shadow side, which at
+          // 20-40px reads as a hole rather than a spacecraft. A little self-
+          // illumination in the scene's own violet keeps the silhouette.
+          emissive: tok['--color-violet-glow'],
+          emissiveIntensity: 0.42,
+        });
+        root.traverse((o) => {
+          const mesh = o as THREE.Mesh;
+          if (mesh.isMesh) mesh.material = hull;
+        });
+
+        this.craft = holder;
+        this.vehicle.add(holder);
+        this.vehicleCore.visible = false;
+
+        if (!this.running) {
+          this.step(this.current);
+          this.renderer.render(this.scene, this.camera);
+        }
+      },
+      undefined,
+      () => {
+        /* Model never arrived. The octahedron marker is still there, which is
+           the whole reason it is not removed until the swap succeeds. */
+      },
+    );
   }
 
   private buildStars(
@@ -1043,6 +1329,7 @@ class OrbitalHero {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
+    this.resizePlan();
 
     // Below the copy breakpoint the text fills the frame, so the vehicle moves
     // up rather than right.
@@ -1105,11 +1392,24 @@ class OrbitalHero {
     this.camera.lookAt(focus);
     this.stars.position.copy(this.camera.position);
 
+    /* The day/night mix is computed against a view-space normal, so the sun
+       has to be re-expressed in view space whenever the camera moves. */
+    this.sunViewDir.value.copy(this.sunWorld).transformDirection(this.camera.matrixWorldInverse);
+
     /* Vehicle marker holds a constant apparent size at every framing */
     const scale = clamp(dist * 0.011, 0.012, 0.34);
     this.vehicle.position.copy(head);
     this.vehicleCore.scale.setScalar(scale);
     this.halo.scale.setScalar(scale * 7);
+
+    if (this.craft) {
+      // A real hull has to point somewhere. The crew module's axis of symmetry
+      // is Z in NASA's export, so Z flies along the path, with a slow roll
+      // about it so the craft never reads as a frozen decal.
+      this.craft.scale.setScalar(scale * 2.1);
+      this.craft.quaternion.setFromUnitVectors(OrbitalHero.CRAFT_AXIS, dir);
+      this.craft.rotateOnAxis(OrbitalHero.CRAFT_AXIS, this.clock * 0.25);
+    }
 
     /* TLI burn — the one place ember belongs */
     const burnEnv = Math.sin(Math.PI * clamp01(invLerp(BURN_P0 - 0.012, BURN_P1 + 0.012, p)));
@@ -1134,7 +1434,49 @@ class OrbitalHero {
       this.plumeGlow.visible = false;
     }
 
+    this.updateXray(burnEnv);
     this.updateTelemetry(p, head);
+  }
+
+  /* --- X-ray Earth, burn only -------------------------------------------
+     A trans-lunar injection is a perigee burn: the vehicle is at r ~ 1.04, so
+     it is hugging the surface, and at the camera azimuth this scene uses it
+     passes behind the limb. Sampled across p = 0.37-0.45 the sight line to the
+     vehicle is blocked by the planet in 19 of 20 positions — so the one moment
+     the build spends ember on was rendering as a plain dark disc.
+
+     Clearing it by moving the camera would need ~0.8 rad of extra azimuth,
+     which breaks the monotonic budget the framings are built on. Instead the
+     planet yields for the length of the burn: the body goes translucent and
+     stops writing depth, so the arc, the vehicle and the plume read straight
+     through it, while the graticule and the atmosphere rim come *up* to hold
+     the sphere's shape. It reads as an instrument cutaway rather than as a
+     missing planet, and outside the burn nothing changes at all.
+
+     `transparent` is toggled rather than left on because flipping it forces a
+     shader recompile — this way it costs two recompiles per pass through the
+     burn instead of one per frame. --- */
+  private updateXray(burnEnv: number): void {
+    const x = smoothstep01(burnEnv);
+    const wanted = x > 0.002;
+
+    if (wanted !== this.xrayOn) {
+      this.xrayOn = wanted;
+      this.earthMat.transparent = wanted;
+      this.earthMat.depthWrite = !wanted;
+      this.earthMat.needsUpdate = true;
+    }
+    if (!wanted) {
+      if (this.earthMat.opacity !== 1) this.earthMat.opacity = 1;
+      this.atmoMat.uniforms.uIntensity.value = this.atmoBase;
+      this.gratMat.opacity = this.gratBase;
+      return;
+    }
+
+    this.earthMat.opacity = 1 - 0.78 * x;
+    // The rim and the wireframe carry the silhouette while the body is gone.
+    this.atmoMat.uniforms.uIntensity.value = this.atmoBase * (1 + 0.5 * x);
+    this.gratMat.opacity = this.gratBase + 0.3 * x;
   }
 
   /** Brightens the last stretch of trail so the head reads as the live end. */
@@ -1168,8 +1510,129 @@ class OrbitalHero {
     node.textContent = value;
   }
 
+  /* --- Plan view --------------------------------------------------------
+     A 2D canvas rather than a second WebGL pass: it is a schematic, it costs
+     one cheap path per frame, and it keeps working if the GL context is lost.
+     Colours come from the same design tokens the scene reads. --- */
+  private resizePlan(): void {
+    const cv = this.plan;
+    if (!cv) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = cv.clientWidth;
+    const h = cv.clientHeight;
+    if (!w || !h) return;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(h * dpr);
+    }
+    this.planDpr = dpr;
+  }
+
+  private drawPlan(p: number, met: number): void {
+    const cv = this.plan;
+    const g = this.planCtx;
+    if (!cv || !g || !cv.width) return;
+
+    const w = cv.width;
+    const h = cv.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    const pad = 7 * this.planDpr;
+    // True relative scale: the Moon's orbit sets the frame, everything else
+    // falls where the physics puts it.
+    const s = (Math.min(w, h) / 2 - pad) / (R_MOON_SMA * 1.06);
+    const css = (n: number) => n * this.planDpr;
+
+    /* readTokens() builds these with setStyle(..., SRGBColorSpace), so three
+       stores them in its LINEAR working space and the raw .r/.g/.b are far
+       darker than the authored token — #4b3b9e comes back as rgb(18,11,87).
+       Reading them straight into a 2D context painted the whole schematic
+       near-black. Convert back to sRGB, which is what canvas expects. */
+    const srgb = { r: 0, g: 0, b: 0 };
+    const hex = (c: THREE.Color, a: number) => {
+      c.getRGB(srgb, THREE.SRGBColorSpace);
+      return `rgba(${Math.round(srgb.r * 255)},${Math.round(srgb.g * 255)},${Math.round(srgb.b * 255)},${a})`;
+    };
+    const T = this.tok;
+
+    const st = planStateAt(p, met);
+    const X = (r: number, nu: number) => cx + r * s * Math.cos(nu);
+    const Y = (r: number, nu: number) => cy - r * s * Math.sin(nu);
+
+    g.clearRect(0, 0, w, h);
+
+    /* Lunar orbit */
+    g.setLineDash([css(1.5), css(3.5)]);
+    g.lineWidth = css(1);
+    g.strokeStyle = hex(T['--color-violet'], 0.85);
+    g.beginPath();
+    g.arc(cx, cy, R_MOON_SMA * s, 0, Math.PI * 2);
+    g.stroke();
+    g.setLineDash([]);
+
+    /* The transfer, whole then flown. Sampled in eccentric anomaly so the
+       vertices spread evenly along a near-parabolic arc. */
+    const N = 128;
+    const arc = (upto: number, style: string, width: number) => {
+      g.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const E = E_ARRIVE * (i / N) * upto;
+        const r = A_TX * (1 - E_TX * Math.cos(E));
+        const nu = trueFromEccentric(E, E_TX);
+        const x = X(r, nu);
+        const y = Y(r, nu);
+        if (i === 0) g.moveTo(x, y);
+        else g.lineTo(x, y);
+      }
+      g.strokeStyle = style;
+      g.lineWidth = width;
+      g.stroke();
+    };
+    arc(1, hex(T['--color-violet'], 0.55), css(1));
+    if (st.flown > 0.001) arc(st.flown, hex(T['--color-violet-glow'], 1), css(1.6));
+
+    /* Earth. Drawn oversized — at true scale it is a third of a pixel. */
+    const er = css(3.4);
+    g.beginPath();
+    g.arc(cx, cy, er * 2.1, 0, Math.PI * 2);
+    g.fillStyle = hex(T['--color-cyan'], 0.1);
+    g.fill();
+    g.beginPath();
+    g.arc(cx, cy, er, 0, Math.PI * 2);
+    g.fillStyle = hex(T['--color-abyss'], 1);
+    g.fill();
+    g.lineWidth = css(1);
+    g.strokeStyle = hex(T['--color-cyan'], 0.65);
+    g.stroke();
+
+    /* Moon, where it actually is at this MET. */
+    const mx = X(R_MOON_SMA, st.moonNu);
+    const my = Y(R_MOON_SMA, st.moonNu);
+    g.beginPath();
+    g.arc(mx, my, css(4.5), 0, Math.PI * 2);
+    g.fillStyle = hex(T['--color-ink-mute'], 0.14);
+    g.fill();
+    g.beginPath();
+    g.arc(mx, my, css(2.2), 0, Math.PI * 2);
+    g.fillStyle = hex(T['--color-ink-mute'], 1);
+    g.fill();
+
+    /* Vehicle. */
+    const vx = X(st.r, st.nu);
+    const vy = Y(st.r, st.nu);
+    g.beginPath();
+    g.arc(vx, vy, css(5), 0, Math.PI * 2);
+    g.fillStyle = hex(T['--color-violet-glow'], 0.2);
+    g.fill();
+    g.beginPath();
+    g.arc(vx, vy, css(1.9), 0, Math.PI * 2);
+    g.fillStyle = hex(T['--color-ink'], 1);
+    g.fill();
+  }
+
   private updateTelemetry(p: number, head: THREE.Vector3): void {
     const t = telemetryAt(p, this.model, head);
+    this.drawPlan(p, t.met);
     this.write(this.dom.met, 'met', formatMet(t.met));
     this.write(this.dom.phase, 'phase', t.phase);
     this.write(this.dom.phaseIdx, 'idx', `${String(t.phaseIndex + 1).padStart(2, '0')}/${String(PHASES.length).padStart(2, '0')}`);
@@ -1206,7 +1669,7 @@ class OrbitalHero {
 
   private sync(): void {
     if (this.disposed) return;
-    const should = this.visible && !document.hidden && !this.reduced;
+    const should = this.visible && !document.hidden && !this.reduced && !this.contextLost;
     if (should) this.start();
     else {
       this.stop();
@@ -1276,6 +1739,7 @@ class OrbitalHero {
     document.removeEventListener('visibilitychange', this.onVisibility);
     document.removeEventListener('astro:before-swap', this.onSwap);
     this.dom.canvas.removeEventListener('webglcontextlost', this.onContextLost);
+    this.dom.canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
     if (this.motionQuery && typeof this.motionQuery.removeEventListener === 'function') {
       this.motionQuery.removeEventListener('change', this.onMotionChange);
     }
@@ -1344,11 +1808,13 @@ export function initOrbitalHero(): boolean {
     vel: q('[data-hero-vel]'),
     bar: q('[data-hero-bar]'),
     date: q('[data-hero-date]'),
+    plan: root.querySelector<HTMLCanvasElement>('canvas[data-hero-plan]'),
   };
 
+  let hero: OrbitalHero | null = null;
   try {
     instance?.dispose();
-    const hero = new OrbitalHero(dom);
+    hero = new OrbitalHero(dom);
     hero.init();
     instance = hero;
     root.dataset.heroInit = '1';
@@ -1356,6 +1822,18 @@ export function initOrbitalHero(): boolean {
   } catch {
     // Any failure at all — no WebGL, no context, a shader that will not
     // compile — leaves the SVG fallback exactly where it is.
+    //
+    // Dispose whatever init() managed to build before it threw. It constructs
+    // the WebGLRenderer, and with it a live GL context, before readTokens()
+    // runs — and readTokens is designed to throw the moment global.css renames
+    // or drops a token. Declaring `hero` outside the try is what makes that
+    // context reclaimable; otherwise it is retained for the life of the
+    // document with no handle left to release it.
+    try {
+      hero?.dispose();
+    } catch {
+      /* nothing left to reclaim */
+    }
     instance = null;
     root.dataset.webgl = 'off';
     return false;

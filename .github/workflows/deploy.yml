@@ -42,6 +42,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Runs before the build, not after it. This step is what fails when the
+      # repository does not have Pages enabled with source = "GitHub Actions" —
+      # a repo-settings condition, not anything in the tree — and running it
+      # first surfaces that in seconds instead of after a full npm ci + build.
+      # `id: pages` makes its outputs referenceable; without it
+      # steps.pages.outputs.* cannot be read at all.
+      - name: Configure Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -54,8 +64,15 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
+      # The publish gate. `npm run build` runs `astro check`, which is a
+      # TypeScript pass and has zero coverage for the failure this catches: a
+      # raw href that skipped url() type-checks clean and then 404s under the
+      # /website base on the live site. check-build.mjs walks dist/ for broken
+      # internal links, links that never got the base prefix, external runtime
+      # assets, and missing titles/alt text. Without it CI published whatever
+      # the build produced, verified or not.
+      - name: Verify build output
+        run: npm run check
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

@@ -273,7 +273,7 @@ const description =
                       summary={entry.data.summary}
                       topics={[...entry.data.topics]}
                       dateISO={iso(entry.data.date)}
-                      dateLabel={iso(entry.data.date)}
+                      dateLabel={longDate.format(entry.data.date)}
                       external={external(entry.data.url)}
                     />
                   ))}

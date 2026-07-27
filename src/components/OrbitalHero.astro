@@ -191,6 +191,17 @@ const fallbackSvg = [
 
         <!-- ------------------------- TELEMETRY ------------------------- -->
         <div class="hero-telemetry" data-reveal style="--reveal-delay: 420ms">
+          <!-- Plan view. Hidden until the script confirms it can paint it, so
+               there is never an empty box; the 3D scene and the telemetry are
+               both complete without it. -->
+          <figure class="hero-plan" data-hero-plan-panel hidden>
+            <canvas data-hero-plan aria-hidden="true"></canvas>
+            <figcaption>
+              <span class="hero-plan-title">Plan view</span>
+              <span class="hero-plan-note">Earth-centred &middot; true relative scale</span>
+            </figcaption>
+          </figure>
+
           <div class="hero-telemetry-head">
             <span class="eyebrow eyebrow-plain">Sim &middot; reference trans-lunar profile</span>
             <span class="hero-scroll-cue" aria-hidden="true">
@@ -224,6 +235,14 @@ const fallbackSvg = [
           <div class="hero-progress" aria-hidden="true">
             <span data-hero-bar></span>
           </div>
+
+          <!-- Attribution. NASA material is public domain and carries no legal
+               requirement to credit, but a page that puts provenance on every
+               other claim it makes should say where its imagery came from. -->
+          <p class="hero-credit">
+            Imagery: NASA &mdash; Blue Marble &amp; DMSP city lights (Visible Earth), LRO/LOLA
+            (SVS). Vehicle: NASA 3D Resources, ESAS crew module. Public domain.
+          </p>
         </div>
       </div>
     </div>
@@ -280,7 +299,7 @@ const fallbackSvg = [
      --hero-p, the scroll progress the WebGL scene publishes each frame, so
      there is exactly one scroll source on the page.
 
-     The dissolve is front-loaded: fully present at rest, gone by ~28% of the
+     The dissolve is front-loaded: fully present at rest, gone by ~20% of the
      hero scroll — before the trajectory gets interesting, so the two never
      compete. Without JS, --hero-p never changes from its 0 fallback and the
      portrait simply stays, which is the correct resting state.
@@ -288,20 +307,26 @@ const fallbackSvg = [
   /* The dissolve ramp lives on the root so the portrait, the plate chrome and
      the scene dimmer all read one value. p: 0 (portrait present) -> 1 (gone). */
   .hero-root {
-    --p: clamp(0, calc(var(--hero-p, 0) / 0.28), 1);
+    --p: clamp(0, calc(var(--hero-p, 0) / 0.2), 1);
   }
 
-  /* While the portrait is present the scene is held back, so the two never
-     compete for the same square of screen; as the portrait dissolves the
-     trajectory comes up to full strength. This is the "fade from the image
-     into the animation" — a crossfade, not two things layered. */
+  /* While the portrait is present the scene is held back a little, so the two
+     do not compete for the same square of screen; as the portrait dissolves the
+     trajectory comes up to full strength.
+
+     This dimmer used to sit at 0.62 at rest. That is more than it sounds like:
+     the scene is already a dark-on-dark composition, so 62% black on top of it
+     erased Earth, the orbit track and the vehicle entirely, and the first thing
+     a visitor saw was a photograph on a near-black field — the animation read
+     as broken rather than as pending. Held at 0.2 the plate still reads as the
+     foreground subject while the flight stays legible behind it. */
   .hero-dim {
     position: absolute;
     inset: 0;
     z-index: 1;
     pointer-events: none;
     background: var(--color-void);
-    opacity: calc(0.62 * (1 - var(--p)));
+    opacity: calc(0.2 * (1 - var(--p)));
   }
 
   .hero-portrait {
@@ -444,16 +469,30 @@ const fallbackSvg = [
     }
 
     .hero-dim {
-      opacity: calc(0.4 * (1 - var(--p)));
+      opacity: calc(0.14 * (1 - var(--p)));
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    /* No scroll-driven dissolve: hold the composed resting frame. */
+    /* No scroll-driven dissolve: hold the composed resting frame.
+
+       The scene still publishes --hero-p, and under reduced motion it publishes
+       STATIC_PROGRESS (0.62) — a mid-coast value chosen to compose one good
+       still. Left alone that drives --p to 1, which is the *dissolved* end of
+       the ramp: the portrait would vanish and the scene dimmer would collapse
+       to zero. Pinning --p at 0 restores the intended resting composite in one
+       place, for every rule that reads it.
+
+       Doing it here rather than with an `opacity: 1` override on .hero-portrait
+       also fixes a second bug: that override beat the mobile `calc(0.2 * (1 -
+       var(--p)))` cap on source order at equal specificity, so reduced-motion
+       phone users got a full-strength photograph directly behind the display
+       headline instead of the 20% backdrop texture the mobile block intends. */
+    .hero-root {
+      --p: 0;
+    }
+
     .hero-portrait {
-      opacity: 1;
-      scale: 1;
-      filter: none;
       transition: none;
     }
 
@@ -614,8 +653,17 @@ const fallbackSvg = [
     gap: 0.875rem;
   }
 
-  /* Short laptop viewports: tighten the stack so nothing is ever clipped. */
-  @media (min-width: 900px) and (max-height: 780px) {
+  /* --- SHORT VIEWPORTS -----------------------------------------------------
+     The stage is pinned at 100svh with `overflow: hidden`, so anything the
+     copy stack cannot fit is not scrolled to — it is cut off and gone.
+
+     This block used to be gated `(min-width: 900px) and (max-height: 780px)`,
+     which meant every phone in landscape fell straight through it: measured
+     overflow was 226px at 740x360, 206px at 844x390, 204px at 667x375 and
+     132px at 360x640 portrait, slicing the readout and the whole progress bar
+     off the bottom. The width guard is gone — a short viewport is a short
+     viewport at any width. --- */
+  @media (max-height: 780px) {
     .hero-copy {
       gap: 1rem;
       padding-top: calc(var(--nav-h) + 0.75rem);
@@ -636,9 +684,106 @@ const fallbackSvg = [
     }
   }
 
+  /* Below ~600px of height the tightened rhythm is still not enough — at
+     900x414 it left 127px clipped. Name, role, lede, two buttons and a
+     four-field readout need more room than exists, so something has to yield.
+     The lede goes: it is the one element whose job is done again by the
+     Positioning section immediately below the hero, whereas the CTAs and the
+     telemetry have no second home on the page. */
+  @media (max-height: 600px) {
+    .hero-lede {
+      display: none;
+    }
+    .hero-copy {
+      gap: 0.75rem;
+      padding-top: calc(var(--nav-h) + 0.5rem);
+      padding-bottom: 0.875rem;
+    }
+    .hero-headline h1 {
+      font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
+    }
+    .hero-subhead {
+      margin-top: 0.5rem;
+      font-size: clamp(0.9rem, 0.8rem + 0.4vw, 1.05rem);
+    }
+    .hero-actions {
+      margin-top: 1rem;
+    }
+    .hero-telemetry-head {
+      margin-bottom: 0.375rem;
+    }
+    .hero-field {
+      padding: 0.5rem 0.75rem;
+    }
+    .hero-field dd {
+      margin-top: 0.25rem;
+    }
+  }
+
   /* --- Telemetry --- */
   .hero-telemetry {
     align-self: end;
+    position: relative;
+  }
+
+  /* --- Plan view -------------------------------------------------------
+     Anchored to the telemetry block rather than to the stage, so it tracks the
+     readout at every viewport instead of needing a magic offset. Absolutely
+     positioned on purpose: it must not add height to the copy stack, which is
+     pinned inside a `overflow: hidden` stage and already tight on short
+     screens. --- */
+  .hero-plan {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 0.75rem);
+    margin: 0;
+    width: clamp(7.5rem, 11vw, 10.5rem);
+    padding: 0.5rem 0.5rem 0.4375rem;
+    border: 1px solid var(--color-rule);
+    border-radius: 0.375rem;
+    background: color-mix(in oklab, var(--color-hull) 82%, transparent);
+    backdrop-filter: blur(10px);
+    pointer-events: none;
+  }
+
+  .hero-plan[hidden] {
+    display: none;
+  }
+
+  .hero-plan canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+  }
+
+  .hero-plan figcaption {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    margin-top: 0.375rem;
+    font-family: var(--font-mono);
+    font-size: 0.5625rem;
+    line-height: 1.25;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .hero-plan-title {
+    color: var(--color-ink-mute);
+  }
+
+  .hero-plan-note {
+    color: var(--color-ink-faint);
+    letter-spacing: 0.06em;
+    text-transform: none;
+  }
+
+  /* The stage gets tight below the desktop breakpoint and very tight on short
+     viewports; in both cases the readout is the thing that must survive. */
+  @media (max-width: 63.99rem), (max-height: 600px) {
+    .hero-plan {
+      display: none;
+    }
   }
 
   .hero-telemetry-head {
@@ -746,6 +891,22 @@ const fallbackSvg = [
     transform-origin: left center;
     background: linear-gradient(90deg, var(--color-violet-deep), var(--color-cyan));
     will-change: transform;
+  }
+
+  .hero-credit {
+    margin: 0.5rem 0 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    line-height: 1.4;
+    letter-spacing: 0.04em;
+    color: var(--color-ink-faint);
+  }
+
+  /* The readout is what has to survive when the stage gets short. */
+  @media (max-height: 700px) {
+    .hero-credit {
+      display: none;
+    }
   }
 
   /* --- Scroll cue --- */

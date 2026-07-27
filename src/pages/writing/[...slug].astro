@@ -15,7 +15,7 @@ import Prose from '@/components/writing/Prose.astro';
 import RelatedEntries from '@/components/writing/RelatedEntries.astro';
 import SourceLink from '@/components/writing/SourceLink.astro';
 import TopicList from '@/components/writing/TopicList.astro';
-import { url } from '@/lib/url';
+import { absoluteUrl, url } from '@/lib/url';
 
 /* --- Frontmatter dates are plain YYYY-MM-DD and coerce to UTC midnight.
        Formatting them in a westward timezone would shift them a day. --- */
@@ -37,15 +37,26 @@ interface Ref {
 
 export async function getStaticPaths() {
   // Astro hoists getStaticPaths out of the component scope, so it cannot reach
-  // consts declared above for the template. The date reducer is repeated here
+  // consts declared above for the template. The date reducers are repeated here
   // deliberately rather than shared through a module the page does not own.
+  //
+  // dateISO drives <time datetime>; dateLabel is what a reader sees, and it has
+  // to match the long form used on /writing and in the article header. Emitting
+  // the raw stamp here put "2026-02-09" next to "February 9, 2026" on the same
+  // screen.
   const stamp = (d: Date) => d.toISOString().slice(0, 10);
+  const label = new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
   const toRef = (entry: CollectionEntry<'writing'>): Ref => ({
     id: entry.id,
     title: entry.data.title,
     kind: entry.data.kind,
     dateISO: stamp(entry.data.date),
-    dateLabel: stamp(entry.data.date),
+    dateLabel: label.format(entry.data.date),
   });
 
   const entries = (await getCollection('writing', ({ data }) => !data.draft)).sort(
@@ -119,9 +130,31 @@ const wordLabel = words > 0 ? `≈${words.toLocaleString('en-US')} words` : null
 
 /* The section rail is only worth the space once a piece has real structure. */
 const hasToc = headings.filter((h) => h.depth === 2).length > 2;
+
+/* --- Structured data. An essay is a BlogPosting, not the site owner: the
+       layout used to stamp an identical, unanchored Person node onto every
+       article. The author here points at that Person by @id instead of
+       restating it. --- */
+const articleSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: title,
+  description: summary,
+  datePublished: entry.data.date.toISOString(),
+  author: { '@id': `${absoluteUrl('/', Astro.site)}#person` },
+  publisher: { '@id': `${absoluteUrl('/', Astro.site)}#person` },
+  mainEntityOfPage: absoluteUrl(Astro.url.pathname, Astro.site),
+  ...(wordLabel && words > 0 ? { wordCount: rawWords } : {}),
+};
 ---
 
-<Base title={title} description={summary}>
+<Base
+  title={title}
+  description={summary}
+  ogType="article"
+  publishedTime={entry.data.date.toISOString()}
+  jsonLd={articleSchema}
+>
   <article>
     <!-- ================================================================
          HEADER

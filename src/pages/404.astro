@@ -1,0 +1,75 @@
+---
+/* ===========================================================================
+   404
+   ---------------------------------------------------------------------------
+   With `output: 'static'`, Astro emits dist/404.html only from this file, and
+   GitHub Pages serves a project site's own 404.html for any unmatched request
+   under the project path. Without it a mistyped or stale URL under /website/
+   got GitHub's generic unstyled page with no route back into the site.
+
+   Scope note: this only covers paths that keep the /website prefix. A URL that
+   drops the base entirely falls outside the project path and is answered by
+   the user site's own 404, which this file cannot reach.
+   =========================================================================== */
+
+import Base from '@/layouts/Base.astro';
+import { nav, site } from '@/data/site';
+import { url } from '@/lib/url';
+
+const description = `That page is not here. Routes into ${site.name}'s work, writing, and résumé.`;
+---
+
+<Base title="Page not found" description={description}>
+  <section class="shell py-20 lg:py-28">
+    <p class="eyebrow" data-reveal>
+      <span class="tnum">404</span>
+      <span aria-hidden="true" class="text-[var(--color-ink-faint)]">/</span>
+      <span>No route</span>
+    </p>
+
+    <h1 class="text-display mt-6 max-w-3xl" data-reveal style="--reveal-delay: 60ms">
+      That page is not here.
+    </h1>
+
+    <p class="measure mt-6 text-[var(--color-ink-dim)]" data-reveal style="--reveal-delay: 120ms">
+      The address resolved, but nothing is published at it — most likely a
+      mistyped path, or a link to something that has since moved. Everything on
+      the site is reachable from here.
+    </p>
+
+    <nav aria-label="Site sections" class="mt-12" data-reveal style="--reveal-delay: 180ms">
+      <ul class="grid grid-cols-1 border-t border-[var(--color-rule)] sm:grid-cols-2">
+        {
+          nav.map((item, i) => (
+            <li class="border-b border-[var(--color-rule)] sm:[&:nth-child(odd)]:border-r">
+              <a
+                href={url(item.href)}
+                class="group flex items-baseline gap-4 px-1 py-5 transition-colors hover:bg-[color-mix(in_oklab,var(--color-panel)_55%,transparent)]"
+              >
+                <span
+                  class="tnum font-[family-name:var(--font-mono)] text-[0.6875rem] tracking-[0.16em] text-[var(--color-violet-bright)]"
+                  aria-hidden="true"
+                >
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <span
+                  class="font-[family-name:var(--font-mono)] text-sm tracking-[0.08em] text-[var(--color-ink-dim)] uppercase transition-colors group-hover:text-[var(--color-ink)]"
+                >
+                  {item.label}
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="mt-12 flex flex-wrap gap-4" data-reveal style="--reveal-delay: 240ms">
+      <a href={url('/')} class="btn btn-primary">
+        Back to the index
+        <span aria-hidden="true">&#8594;</span>
+      </a>
+      <a href={url('/contact')} class="btn btn-ghost">Report a broken link</a>
+    </div>
+  </section>
+</Base>

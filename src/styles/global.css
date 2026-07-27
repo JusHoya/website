@@ -432,6 +432,25 @@ html.js-reveal [data-reveal].is-visible {
 @media print {
   :root { color-scheme: light; }
 
+  /* --- Ink ramp, remapped for paper -------------------------------------
+     Browsers suppress background painting in print, so the page is white no
+     matter what `body` says — but every element carrying an explicit
+     `text-[var(--color-ink-*)]` utility kept its screen value, which is a ramp
+     designed against a near-black backdrop. On white that measured 1.09:1 for
+     --color-ink, 1.91:1 for --color-ink-dim, 2.54:1 for --color-ink-mute and
+     3.59:1 for --color-ink-faint: body copy on /about, /work, /contact and the
+     24 content pages printed effectively invisible. The remap existed, but only
+     on #resume-doc, so it rescued exactly one route out of thirty. --- */
+  :root {
+    --color-ink: rgb(9 11 16);
+    --color-ink-dim: rgb(32 36 45);
+    --color-ink-mute: rgb(84 90 102);
+    --color-ink-faint: rgb(118 124 136);
+    --color-rule: rgb(203 207 214);
+    --color-rule-bright: rgb(176 181 190);
+    --color-violet-glow: rgb(74 59 158);
+  }
+
   /* Any element whose IntersectionObserver has not fired is still at
      opacity 0. Without this reset it prints blank. */
   html.js-reveal [data-reveal] {
@@ -447,6 +466,16 @@ html.js-reveal [data-reveal].is-visible {
   }
 
   h1, h2, h3, h4 { color: #000 !important; }
+
+  /* The hero's scroll box is 280svh. Viewport units resolve against the page
+     area in paged media, so it claimed ~2.8 page-heights and printing the home
+     page emitted one blank sheet plus a half-blank one before "Positioning".
+     Collapsing to auto puts the hero on exactly one page. The static SVG scene
+     goes too — `canvas` is already hidden above, but if WebGL never
+     initialised the fallback is still at opacity 1, and its shapes are
+     foreground fills (a near-black `.fb-earth`) that print never remaps. */
+  .hero-section { height: auto !important; }
+  [data-hero-fallback] { display: none !important; }
 
   a { color: #000 !important; text-decoration: none; }
   a[href^='http']::after {

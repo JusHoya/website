@@ -96,13 +96,44 @@ src/
 ├── data/site.ts         # identity, timeline, capabilities, stats — single source of truth
 ├── lib/url.ts           # base-aware URL helper; ALL internal links go through it
 ├── styles/global.css    # design tokens + component primitives + print + reduced-motion
-├── layouts/Base.astro   # document shell, SEO, JSON-LD Person schema, scroll-reveal
+├── layouts/Base.astro   # document shell, SEO, JSON-LD, share image, scroll-reveal
+├── assets/
+│   ├── portrait.jpg     # optional; the hero plate and the share image both key off it
+│   ├── textures/        # NASA imagery for the hero scene (see below)
+│   └── models/          # NASA ESAS crew module, the vehicle in the scene
 ├── components/
 │   ├── OrbitalHero.astro
 │   └── …                # per-section components, grouped by page
 ├── scripts/             # client-side modules (the WebGL scene)
 └── pages/               # routes
 ```
+
+### Scene assets
+
+The hero renders real NASA imagery. Everything is **public domain**, downsampled at
+author time and **bundled** — the site makes no external runtime requests, and
+`scripts/check-build.mjs` fails the build if one appears.
+
+| Bundled file | Source | Original |
+| --- | --- | --- |
+| `textures/earth-color.webp` | NASA Visible Earth — Blue Marble Next Generation, Jul 2004 | `world.topo.bathy.200407.3x5400x2700.jpg`, 5400×2700 |
+| `textures/earth-night.webp` | NASA Visible Earth — Earth's City Lights (DMSP) | `earth_lights_lrg.jpg`, 2400×1200 |
+| `textures/moon-color.webp` | NASA SVS — LRO CGI Moon Kit (LROC colour) | `lroc_color_poles_2k.tif` |
+| `textures/moon-height.webp` | NASA SVS — LOLA elevation, drives `bumpMap` | `ldem_4_uint.tif`, 16-bit |
+| `models/esas-crew-module.glb` | NASA 3D Resources — ESAS Crew Module | Draco-compressed GLB |
+
+All four textures are resampled to 2048×1024 equirectangular WebP, which is the UV
+layout `THREE.SphereGeometry` expects. The set is 727 KB.
+
+The model ships **decompressed**. NASA's GLB uses `KHR_draco_mesh_compression`, which
+would drag a ~300 KB Draco decoder into the bundle to save 10 KB on a 650-triangle
+mesh. Decode once at author time instead:
+
+```sh
+npx --yes @gltf-transform/cli cp source.glb src/assets/models/esas-crew-module.glb
+```
+
+If you re-fetch any of these, keep the credit line in `OrbitalHero.astro` accurate.
 
 `docs/BRIEF.md` is the build brief: voice, disclosure boundary, design system, and the
 technical rules. Read it before making a substantive change.

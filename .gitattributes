@@ -1,2 +1,14 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Scene and font assets are binary. `text=auto` normally infers this from
+# content, but with core.autocrlf=true a false positive rewrites bytes on
+# checkout and the failure is silent — a corrupt .glb throws inside the loader,
+# which the hero catches, so the model just quietly never appears. State it.
+*.webp  binary
+*.glb   binary
+*.gltf  binary
+*.jpg   binary
+*.jpeg  binary
+*.png   binary
+*.woff2 binary

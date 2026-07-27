@@ -17,7 +17,7 @@ import SpecTable from '@/components/work/SpecTable.astro';
 import MetricBand from '@/components/work/MetricBand.astro';
 import Prose from '@/components/work/Prose.astro';
 import CaseNav from '@/components/work/CaseNav.astro';
-import { url } from '@/lib/url';
+import { absoluteUrl, url } from '@/lib/url';
 import { provenanceLabel, provenanceNote } from '@/lib/provenance';
 
 export async function getStaticPaths() {
@@ -67,9 +67,24 @@ const specRows = [
   ...(d.org ? [{ label: 'Organization', value: d.org }] : []),
   { label: 'Source', value: source },
 ];
+
+/* --- Structured data. A case study is a CreativeWork, not a Person — the
+       layout used to stamp an identical Person node onto all 11 of them. Not
+       an Article: work entries carry `period` and `year` but no publication
+       date, and article:published_time needs a real ISO-8601 datetime. --- */
+const workSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'CreativeWork',
+  name: d.title,
+  description: d.summary,
+  dateCreated: String(d.year),
+  creator: { '@id': `${absoluteUrl('/', Astro.site)}#person` },
+  mainEntityOfPage: absoluteUrl(Astro.url.pathname, Astro.site),
+  ...(d.repo ? { codeRepository: d.repo } : {}),
+};
 ---
 
-<Base title={d.title} description={d.summary}>
+<Base title={d.title} description={d.summary} jsonLd={workSchema}>
   <article>
     <!-- ===================== TITLE BLOCK ===================== -->
     <header class="relative overflow-hidden pt-14 pb-16 lg:pt-20 lg:pb-20">

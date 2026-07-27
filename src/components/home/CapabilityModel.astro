@@ -120,7 +120,10 @@ const rows = capabilities.map((c, i) => ({
     font-family: var(--font-mono);
     font-size: var(--text-micro);
     letter-spacing: 0.14em;
-    color: var(--color-violet);
+    /* violet-bright, not violet: --color-violet measures 3.45-3.76:1 on this
+       family of dark panels, and at 11px regular weight the 3:1 large-text
+       exception does not apply. violet-bright clears the 4.5:1 AA floor. */
+    color: var(--color-violet-bright);
   }
 
   .row-domain {

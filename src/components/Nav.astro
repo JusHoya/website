@@ -53,8 +53,14 @@ const pathname = Astro.url.pathname;
       </span>
     </a>
 
-    <!-- Desktop links -->
-    <ul class="hidden items-center gap-1 md:flex">
+    <!-- Desktop links.
+         Gated at 840px, not at md (768px). The row is a rigid flex item — six
+         mono labels plus a `white-space: nowrap` CTA measure 596px and never
+         shrink — so between 768 and 839px the deficit lands entirely on the
+         wordmark, which floors at its 93px min-content and wraps "Melvin Hoyer
+         III" onto three lines that overhang the 72px bar. 840px is the measured
+         width at which the name fits on one line. -->
+    <ul class="hidden items-center gap-1 min-[840px]:flex">
       {
         nav.map((item) => {
           const active = isActive(item.href, pathname);
@@ -90,7 +96,7 @@ const pathname = Astro.url.pathname;
     <button
       type="button"
       id="nav-toggle"
-      class="grid size-10 place-items-center rounded-md border border-[var(--color-rule-bright)] text-[var(--color-ink)] transition-colors hover:border-[var(--color-violet)] md:hidden"
+      class="grid size-10 place-items-center rounded-md border border-[var(--color-rule-bright)] text-[var(--color-ink)] transition-colors hover:border-[var(--color-violet)] min-[840px]:hidden"
       aria-expanded="false"
       aria-controls="mobile-menu"
       aria-label="Open menu"
@@ -106,7 +112,7 @@ const pathname = Astro.url.pathname;
   <div
     id="mobile-menu"
     hidden
-    class="absolute inset-x-0 top-[var(--nav-h)] border-y border-[var(--color-rule)] bg-[var(--color-abyss)]/98 backdrop-blur-xl md:hidden"
+    class="absolute inset-x-0 top-[var(--nav-h)] max-h-[calc(100svh-var(--nav-h))] overflow-y-auto overscroll-contain border-y border-[var(--color-rule)] bg-[var(--color-abyss)]/98 backdrop-blur-xl min-[840px]:hidden"
   >
     <ul class="shell flex flex-col py-4">
       {

@@ -111,7 +111,9 @@ const lines = [
     font-family: var(--font-mono);
     font-size: var(--text-micro);
     letter-spacing: 0.14em;
-    color: var(--color-violet);
+    /* Was --color-violet at 3.45:1 over the .panel gradient — the worst
+       contrast on the site. See CapabilityModel .row-index. */
+    color: var(--color-violet-bright);
   }
 
   .cta-line {
