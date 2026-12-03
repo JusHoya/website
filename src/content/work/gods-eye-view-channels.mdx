@@ -1,0 +1,100 @@
+---
+title: 'God''s Eye View — Intelligence Channels'
+tagline: 'Porting a markets-and-signals dashboard onto an open-source 3D OSINT globe'
+kind: 'instrument'
+org: 'Independent, on an open-source base'
+role: 'Port lead and orchestrator'
+period: 'Nov 2026'
+year: 2026
+status: 'Active'
+summary: 'An extension of God''s Eye View, Bilawal Sidhu''s MIT-licensed 3D globe for open-source situational awareness. The port brings the author''s earlier Intel Dashboard work onto that globe: market and prediction-market feeds, news signals with source-bias ratings, paper trading, a conflict monitor, a camera grid, flight tracking, and preset channels. The globe and its base layers are upstream work; this page covers the port.'
+domains:
+  - 'Open-source intelligence'
+  - 'Geospatial visualization'
+  - 'AI-native engineering practice'
+stack:
+  - 'Vue 3'
+  - 'Pinia'
+  - 'CesiumJS'
+  - 'Vite'
+  - 'Node.js'
+  - 'node:test'
+metrics:
+  - value: '106'
+    label: 'Commits on the port'
+    note: 'Two days, orchestrated agent teams'
+  - value: '7'
+    label: 'Channel presets'
+    note: 'Launchable by URL parameter'
+  - value: '~420'
+    label: 'Net new tests'
+    note: 'Suite at 11,543 passing, 0 failures'
+  - value: '166/166'
+    label: 'Headless QA checks'
+    note: 'Channel smoke suite'
+featured: false
+order: 7
+provenance: 'personal'
+draft: false
+---
+
+## Whose work this is
+
+God's Eye View is an open-source 3D globe for open-source intelligence, released
+under the MIT license by Bilawal Sidhu and built by a large group of
+contributors. It already shows live flights, ships, thousands of public traffic
+cameras, weather, satellites, and launches. All of that is upstream work, and
+none of it is claimed here.
+
+What this page describes is a port. The author's earlier
+Intel Dashboard had markets, news signals, and a source-bias
+model, but its map was a weak point. God's Eye View had a strong globe and none
+of those feeds. In August 2026 a design document proposed combining the two.
+The port carried out a narrower version of that plan.
+
+## What the port adds
+
+The work ran in four planned phases.
+
+- **Research and gap mapping.** A survey of sixteen community add-ons and a
+  23-row map of what Intel Dashboard did that the globe did not.
+- **Data and signals.** Providers for equities, crypto (REST plus a WebSocket
+  relayed to the browser as server-sent events), prediction markets, and GDELT
+  news events. A signal engine and backtester. A media-bias database of 74
+  sources. Paper trading that persists to disk and survives a server restart.
+- **Monitors.** A conflict monitor, a 4-, 6-, or 9-camera grid with a region
+  selector, and a flights panel with follow mode, 597 airports, and region
+  watch.
+- **Channels.** Seven presets selected by URL parameter, launchers for Windows
+  and Linux, and a headless QA script.
+
+Eight further merged changes added traffic incidents from public state DOT
+feeds, National Weather Service alerts, lane closures, national borders, and
+flight-number tracking.
+
+## One correction carried across
+
+Intel Dashboard placed conflict events on its map with `Math.random()` jitter.
+The jitter looked like precision but carried no information. The port removes it. Events now sit
+at country centroids and are labeled as approximate. A map that is honestly
+coarse is more useful than one that looks precise without being so.
+
+## How it was built
+
+The port was specified in a written requirements document and executed by
+orchestrated agent teams, with each phase red-teamed against exit criteria
+before it closed. The author wrote the specification, routed the work, reviewed
+it, and merged it. 97 of the 106 commits are agent co-authored, and 139
+recorded decisions document the reasoning. The full test suite stayed green
+throughout, and most of those tests are upstream's.
+
+## Status and caveats
+
+The port runs privately on a home server. Its own status report lists open
+items: the panels are desktop-only, there is a toggle bug in the conflict
+panel, the GDELT feed needs throttling, and the media-bias ratings have not yet
+been reviewed by a person. One of the deferred fallback criteria passed only
+through its deferral clause. Several feeds are unofficial or carry
+non-commercial terms, so this remains a personal instrument, not a product.
+Nothing here is financial advice. The repository is private and is not linked
+here.

@@ -7,37 +7,38 @@ import ResumeEntry from '@/components/resume/ResumeEntry.astro';
 import ResumeHeader from '@/components/resume/ResumeHeader.astro';
 import ResumeRole from '@/components/resume/ResumeRole.astro';
 import ResumeSection from '@/components/resume/ResumeSection.astro';
-import { capabilities, education, languages, recognition, site, timeline } from '@/data/site';
+import { competencies, education, independentWork, recognition, site, timeline } from '@/data/site';
+import { provenanceLabel } from '@/lib/provenance';
 import { url } from '@/lib/url';
 
-/* Selected public work: the repositories that are both public and carry a URL,
-   in the same display order the /work index uses. Five at most — the résumé
-   points at the evidence, it does not reproduce it. */
-const publicWork = (await getCollection('work'))
-  .filter(
-    (entry) => !entry.data.draft && entry.data.provenance === 'public-repo' && !!entry.data.repo,
-  )
-  .sort((a, b) => a.data.order - b.data.order)
-  .slice(0, 5)
-  .map((entry) => {
-    const repo = entry.data.repo as string;
-    return {
-      title: entry.data.title,
-      tagline: entry.data.tagline,
-      repo,
-      /* Display the URL without its scheme; the link itself keeps the full href. */
-      label: repo.replace(/^https?:\/\//, '').replace(/\/$/, ''),
-    };
-  });
+/* Experience: the career arc minus entries kept on /about only. */
+const roles = timeline.filter((role) => role.resume);
+
+/* Independent R&D, as on the résumé. Each entry links its /work case study;
+   where the repository is public, the repository link is shown as well. */
+const work = await getCollection('work', ({ data }) => !data.draft);
+const independent = independentWork.map((item) => {
+  const entry = work.find((w) => w.id === item.slug);
+  if (!entry) {
+    throw new Error(`independentWork names '${item.slug}', which has no /work case study.`);
+  }
+  const repo = entry.data.provenance === 'public-repo' ? entry.data.repo : undefined;
+  return {
+    ...item,
+    href: url(`/work/${item.slug}`),
+    repo,
+    repoLabel: repo?.replace(/^https?:\/\//, '').replace(/\/$/, ''),
+    source: provenanceLabel[entry.data.provenance],
+  };
+});
 
 const summary = [
-  'Guidance, navigation and control systems engineer at The Boeing Company since 2018, with GN&C roles delivered on GBSD, OPIR, HAWKEYE, SLS and KESTRAL.',
-  'Responsible Engineer for three GBSD avionics subsystems, named GN&C lead for a proposed missile-warning satellite constellation, and Responsible Engineer for the SLS Electro-Mechanical Actuation System — where he led the Root Cause Corrective Action after a development-test failure and secured NASA concurrence to restart testing.',
-  'Now lead GN&C systems engineer for flight-software and navigation-algorithm development on KESTRAL, including an IMU trade study presented to the company’s chief technology officer.',
-  'Outside Boeing: ten public engineering repositories, among them a deterministic 6-DOF mission simulator, and active research into formal verification as a route to certifying learned components for flight.',
+  'GN&C systems engineer with more than eight years at The Boeing Company owning GN&C requirements, error budgets, inertial-sensor trades, and verification across spacecraft, launch-vehicle, and strategic-missile programs — from SRR and PDR through CDR and test recovery.',
+  'Currently lead GN&C systems engineer for flight-software navigation algorithms on Kestrel.',
+  'On his own time he builds the analysis tools the work needs: an orbital-compute analysis tool for dawn-dusk sun-synchronous satellite formations, a LinCov and Monte Carlo GN&C covariance testbench, and a 6-DOF simulator validated against GMAT — directing AI agent teams under independent verification to deliver tooling at a pace that used to take a small team.',
 ].join(' ');
 
-const description = `Structured résumé for ${site.name} — ${site.role} at ${site.org}. Experience, education, capability depth, public repositories, and recognition. Print-optimised.`;
+const description = `Résumé for ${site.name} — ${site.role} at ${site.org}. Experience, independent space-systems R&D, core competencies, education, and recognition. Print-optimised.`;
 ---
 
 <Base title="Résumé" description={description} ogType="profile" person>
@@ -57,7 +58,7 @@ const description = `Structured résumé for ${site.name} — ${site.role} at ${
       <div class="mt-8 space-y-8 md:mt-10 md:space-y-10">
         <ResumeSection label="Experience" id="experience">
           {
-            timeline.map((role) => (
+            roles.map((role) => (
               <ResumeRole
                 title={role.title}
                 org={role.org}
@@ -65,6 +66,40 @@ const description = `Structured résumé for ${site.name} — ${site.role} at ${
                 period={role.period}
                 points={role.points}
               />
+            ))
+          }
+        </ResumeSection>
+
+        <ResumeSection label="Independent space-systems R&D" id="independent">
+          <p class="text-[0.82rem] text-[var(--color-ink-mute)]">
+            Personal time and personal equipment. Each entry links its case study, where the
+            evidence and the open gaps are stated.
+          </p>
+          {
+            independent.map((item) => (
+              <ResumeRole
+                title={item.title}
+                href={item.href}
+                org="Independent"
+                program={item.source}
+                period={item.period}
+                points={item.points}
+                linkHref={item.repo}
+                linkLabel={item.repoLabel}
+              />
+            ))
+          }          <p class="no-print text-[0.82rem] text-[var(--color-ink-mute)]">
+            Every case study, including the Boeing programs, is at{' '}
+            <a href={url('/work')} class="link-underline text-[var(--color-ink-dim)]">
+              /work
+            </a>.
+          </p>
+        </ResumeSection>
+
+        <ResumeSection label="Core competencies" id="competencies">
+          {
+            competencies.map((row) => (
+              <ResumeEntry title={row.area} note={row.items} />
             ))
           }
         </ResumeSection>
@@ -82,47 +117,6 @@ const description = `Structured résumé for ${site.name} — ${site.role} at ${
           }
         </ResumeSection>
 
-        <ResumeSection label="Capabilities" id="capabilities">
-          {
-            capabilities.map((capability) => (
-              <ResumeEntry
-                title={capability.domain}
-                meta={capability.depth}
-                note={capability.tags.join(' · ')}
-              />
-            ))
-          }
-
-          <div class="print-avoid-break border-t border-[var(--color-rule)] pt-4">
-            <h3
-              class="font-[family-name:var(--font-mono)] text-[0.68rem] tracking-[0.14em] text-[var(--color-ink-mute)] uppercase"
-            >
-              Languages
-            </h3>
-            <p class="mt-1.5 text-[0.875rem] leading-relaxed">{languages.join(' · ')}</p>
-          </div>
-        </ResumeSection>
-
-        <ResumeSection label="Public work" id="public-work">
-          {
-            publicWork.map((project) => (
-              <ResumeEntry
-                title={project.title}
-                meta={project.label}
-                metaHref={project.repo}
-                note={project.tagline}
-              />
-            ))
-          }
-
-          <p class="no-print text-[0.82rem] text-[var(--color-ink-mute)]">
-            Case studies for these and for the Boeing programs are at{' '}
-            <a href={url('/work')} class="link-underline text-[var(--color-ink-dim)]">
-              /work
-            </a>.
-          </p>
-        </ResumeSection>
-
         <ResumeSection label="Recognition" id="recognition">
           <ul class="space-y-3">
             {
@@ -137,8 +131,7 @@ const description = `Structured résumé for ${site.name} — ${site.role} at ${
             }
           </ul>
         </ResumeSection>
-      </div>
-    </article>
+      </div>    </article>
   </div>
 </Base>
 

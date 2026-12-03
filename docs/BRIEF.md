@@ -70,10 +70,11 @@ Everything on this site comes from exactly two places:
 A third label, `provenance: personal`, exists for projects that are genuinely his
 but whose repository is **private** — so a reader cannot go and check. Use it
 honestly. `public-repo` is a promise that the link resolves; do not use it for a
-private repository. As of the last audit the public repositories are exactly:
-`star_reacher`, `slow_wave`, `money_printer`, `selene`, `intel_dashboard`,
-`Skippy_space`, `pi_boy`, `bb_rocket`, `chekov`, `stellaris`. **`hypoCamp`,
-`Hoya_Box`, and `uplift` are private.**
+private repository. As of the December 2026 audit the public engineering repositories are exactly:
+`star_reacher`, `slow_wave`, `money_printer`, `intel_dashboard`, `Skippy_space`,
+`pi_boy`, `bb_rocket`, `chekov`, `stellaris`, `star_tracer`. **`selene` went private in
+August 2026.** `hypoCamp`, `Hoya_Box`, `uplift`, `eris`, `alexandria`, `prometheus`,
+`gods-eye-view`, and `creator-loop-kit` are private.
 
 **Hard rules:**
 
@@ -109,8 +110,8 @@ private repository. As of the last audit the public repositories are exactly:
 `atf-nomination.md` is **off limits** as a quotable source — see §3.
 
 **Public repositories** (github.com/JusHoya): `star_reacher` (Apache-2.0),
-`slow_wave` (Apache-2.0), `money_printer`, `selene`, `intel_dashboard`,
-`Skippy_space`, `pi_boy`, `bb_rocket`, `chekov`, `stellaris`.
+`slow_wave` (Apache-2.0), `money_printer`, `intel_dashboard`, `Skippy_space`,
+`pi_boy`, `bb_rocket`, `chekov`, `stellaris`, `star_tracer` (no license assigned).
 
 ---
 

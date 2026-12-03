@@ -7,7 +7,7 @@ role: 'Architect'
 period: '2026 — Present'
 year: 2026
 status: 'In development'
-summary: 'A software suite for commanding a heterogeneous fleet of autonomous lunar robots across the full in-situ resource utilization chain: prospecting, extraction, processing, and transport. Capabilities are declared in a Robot Capability Description Language and every agent call is routed through a hardware abstraction layer, so simulation, hardware, and vendor backends swap without re-architecting. Currently a Sprint 0 prototype — a simulation-based demonstration of core fleet orchestration.'
+summary: 'A software suite for commanding a heterogeneous fleet of autonomous lunar surface robots across the in-situ resource utilization chain: prospecting, extraction, and transport. Capabilities are declared in a Robot Capability Description Language, and every agent call is routed through a hardware abstraction layer, so a simulation backend can be swapped for hardware without re-architecting. Phases 1–5 are implemented and the Phase 5 exit gate passes in ROS 2 and Gazebo. Phase 6 is paused, and a November internal review lists what the evidence does not yet support.'
 domains:
   - 'Multi-agent autonomy'
   - 'Robotics'
@@ -16,132 +16,128 @@ domains:
 stack:
   - 'ROS 2 (Humble/Jazzy)'
   - 'Gazebo Harmonic'
-  - 'OpenUSD'
-  - 'PDDL + HTN'
   - 'Python'
-  - 'C++'
-  - 'Rust'
   - 'React'
+  - 'rosbridge'
 metrics:
-  - value: '5'
-    label: 'Architecture layers'
-    note: 'Mission Control through ISRU Process Control'
+  - value: '11 / 0 / 0'
+    label: 'Phase 5 exit gate'
+    note: 'Passed / failed / skipped, two consecutive runs, Aug 2026'
+  - value: '2,330'
+    label: 'Python tests passing'
+    note: 'At the November review; plus 122 dashboard tests'
+  - value: '54'
+    label: 'Gazebo slope trials'
+    note: 'Measured rather than assumed traversal capability'
   - value: '12'
     label: 'Novelties identified'
     note: 'Internal prior-art analysis, 5 Apr 2026'
-  - value: '0'
-    label: 'Foreign patent rights retained'
-    note: 'Forfeited to absolute novelty at the first public commit'
-  - value: 'Sprint 0'
-    label: 'Current phase'
-    note: 'Simulation-based orchestration demo'
-repo: 'https://github.com/JusHoya/selene'
 featured: true
-order: 2
-provenance: 'public-repo'
+order: 3
+provenance: 'personal'
 draft: false
 ---
 
 ## The coordination problem
 
 A lunar in-situ resource utilization campaign is not one robot. It is a fleet:
-scouts carrying neutron spectrometers, excavators, haulers, and a processing
-plant, running a value chain that goes prospect, extract, haul, process. Each
-stage has different sensors, different power budgets, different failure modes,
-and eventually different vendors. The difficulty is not any single machine. It
-is deciding, continuously and without a human in the loop, which machine does
-what next — on a surface where the nearest operator is 1.3 seconds of light-time
-away and periodically behind a multi-minute communications blackout.
+scouts carrying neutron spectrometers, excavators, haulers, and eventually a
+processing plant, running a value chain that goes prospect, extract, haul,
+process. Each stage has different sensors, different power budgets, different
+failure modes, and eventually different vendors. The difficulty is not any
+single machine. It is deciding, continuously and without a human in the loop,
+which machine does what next, on a surface where the nearest operator is 1.3
+seconds of light-time away.
 
-SELENE is a software suite for that decision. It commands, coordinates, and
-optimizes a heterogeneous fleet of autonomous lunar surface robots across the
-full ISRU chain, and it is designed from five stated principles: delay
-tolerance, resource constraint — space-rated processors are orders of magnitude
-less capable than their ground equivalents — graceful degradation with no single
-point of failure, extensibility to new robot types, processes, or celestial
-bodies without re-architecting, and hardware-agnostic operation.
+SELENE is software for making that decision. It is designed around five principles: delay
+tolerance; resource constraint, since space-rated processors are orders of
+magnitude less capable than their ground equivalents; graceful degradation with
+no single point of failure; extensibility to new robot types without
+re-architecting; and hardware-agnostic operation. These are design principles.
+They are not yet all demonstrated properties, and the status section below says
+which are which.
 
-## Five layers
+## Four layers
 
-The architecture is layered, modular, and deliberately hardware-agnostic.
+The architecture has four built layers. **Mission Control** is on Earth: a
+planning console and a React dashboard over rosbridge. **Fleet Orchestration**
+holds the allocation logic: hierarchical task decomposition feeding a
+market-based task auction. **Agent Autonomy** runs on each robot: perception,
+navigation, and finite-state-machine execution. **The Hardware Abstraction
+Layer** sits under the agents and is driven by a Robot Capability Description
+Language. ISRU process control is planned but not built. Today the plant is
+represented by a mass ledger, not a process model. The autonomy is classical
+planning, auction, and estimation. It does not use machine learning.
 
-**Mission Control** is Earth-side: a digital twin and planning console.
-**Fleet Orchestration** is lunar-side and holds the allocation logic —
-hierarchical task network decomposition with virtual task resolution, and a
-market-based task auction with energy-aware bid scoring. **Agent Autonomy** runs
-per robot: perception, navigation, and finite-state-machine execution.
-**The Hardware Abstraction Layer** sits under the agents, driven by a Robot
-Capability Description Language. **ISRU Process Control** governs the plant.
-
-Concrete AI augmentations are specified across the stack rather than bolted on
-at one point: adaptive Bayesian survey planning for prospecting, driven by
-posterior variance over a spatial grid; reinforcement-learned drilling policies;
-predictive process control for electrolysis reactors; self-supervised
-terrain-traversability learning; and onboard data triage for delay-tolerant
-Earth–Moon communications.
+Prospecting drives a Bayesian resource map: a conjugate Gaussian update over a
+500 × 500 grid, measured at about 0.2 ms per update as a single-function
+benchmark.
 
 ## The part that travels: RCDL and the HAL
 
-The genuinely portable engineering is a pair of moves that only work together.
+The most portable piece of engineering is a pair of moves that only work
+together.
 
 First, declare what a device can do as data. Each robot's speed, mass, battery
 model, sensor suite, and abilities live in an RCDL YAML file, not in application
 logic. Adding or retargeting a robot is a configuration change.
 
 Second, force every call through one interface. Agent code touches the fleet
-only through the HAL, never against simulator-specific topics. The HAL
-constructor takes a backend selector —
-`create_hal("config/scout.yaml", "scout_01", backend="stub")` — so the same
-agent code runs against a simulation stub, a physics simulator, or real hardware
-by changing one argument.
+only through the HAL, never through simulator-specific topics. The HAL
+constructor takes a backend selector, so the same agent code runs against a
+stub, a physics simulator, or hardware by changing one argument.
 
 The anti-pattern this avoids is the common one: application code wired directly
-to a simulator's or a vendor's topics, so replacing the simulator with hardware
-means rewriting call sites throughout the codebase. Keeping the
-descriptor-plus-HAL boundary intact confines that change to a single interface
-implementation. Neither move is sufficient alone. Descriptors without a HAL still
-leak backend detail into call sites; a HAL without descriptors pushes robot
-specifics back into code.
+to a simulator's or a vendor's topics, so that replacing the simulator with
+hardware means rewriting call sites throughout the codebase. Neither move works
+alone. Descriptors without a HAL still leak backend detail into call sites. A
+HAL without descriptors pushes robot specifics back into code.
 
 ## Publishing the repository was a legal event
 
 An internal prior-art analysis dated 5 April 2026 concluded that SELENE's value
-sits in system-level integration — no published system, product, or patent
-combines HTN decomposition with virtual task resolution, energy-aware auction
-allocation, Bayesian grid fusion driving adaptive survey planning, delay-tolerant
-coordination, full value-chain orchestration with material conservation, and
-hardware-agnostic robot abstraction. Individual elements have precedent. Twelve
-novelties were enumerated.
+sits in system-level integration rather than in any single element, and it
+enumerated twelve novelties. A second audit, three weeks later, asked what
+publishing the repository had already cost. The monorepo had been
+world-readable since its first commit on 1 April. Under the absolute-novelty
+rules of the EPO, Japan, China, and Korea, an enabling public disclosure before
+the priority date denies patentability, so international rights to all twelve
+were already gone. Under 35 USC 102(b)(1) the US grace period remained open,
+but it runs from each novelty's own first enabling disclosure and ends on a
+fixed calendar date.
 
-Three weeks later a second audit asked a different question: what did publishing
-the repository already cost? The answer was unambiguous. The monorepo had been
-world-readable since its initial commit on 1 April 2026, with the first enabling
-code commit the following day. Under the absolute-novelty rules of the EPO,
-Japan, China, and Korea, an enabling public disclosure anywhere in the world
-before the priority date denies patentability — so all twelve novelties had
-already lost international rights. Under 35 USC 102(b)(1) the US grace period
-remained open, but it runs from each novelty's own first enabling disclosure and
-ends on a fixed calendar date: a tight six-day band between 2 and 8 April 2027.
-At audit, 21 days of a 365-day clock had elapsed.
-
-The audit's recommendations were equally blunt. File one omnibus US provisional
-rather than twelve separate applications. Do not spend budget on PCT or EPC
-filings, because those rights are gone. Do not pull the repository private —
-archives, search engines, and forks preserve a disclosure, so going private only
-stops further disclosure. Trade-secret protection is forfeited outright.
-
-This is recorded here because the interesting part is not that a public commit
-starts a patent clock. It is that the consequence was measured deliberately,
-against the statute, and written down rather than discovered later. The
-transferable rule is to sequence the filing decision before the first push, or to
-choose defensive publication consciously — not to arrive at it by accident.
+The repository was taken private in August 2026. That stops further disclosure.
+It does not undo the earlier one, because archives and forks keep it. The rule
+that transfers to other projects is to make the filing decision before the first push, or to
+choose defensive publication on purpose, and not to arrive at either by
+accident. Later projects in this portfolio apply that rule. They stay private until their licence and
+disclosure decisions are recorded.
 
 ## Status
 
-Sprint 0 prototype. The demonstration is simulation-based and covers core fleet
-orchestration; the repository carried 55 commits on `main` at the time of the
-disclosure audit, under Apache-2.0. There is no hardware in the loop, no field
-trial, and no lunar surface. The claim SELENE makes today is architectural: that
-this decomposition, and this descriptor-plus-HAL boundary, is the right shape for
-the problem. That claim has not yet been tested against a real robot, and the
-project does not pretend otherwise.
+Phases 1 through 5 are implemented. The Phase 5 exit gate, run in ROS 2 Jazzy
+and Gazebo Harmonic, failed eight times before it passed 11/0/0 on two
+consecutive runs on 1 August 2026. In an August run a ten-robot fleet moved
+94.85 kg of ledger mass to the depot in 30.3 minutes.
+
+Phase 6 started and was paused on 18 August. In November an internal technical
+review listed eighteen things the project should not yet claim, and this page
+follows that list:
+
+- The minimum 2-scout, 1-excavator, 1-hauler configuration delivered **0.00 kg
+  in 84 minutes** at the current code. The excavation task never leaves
+  navigation. The leading hypothesis is cross-slope roll, which SELENE neither
+  measures nor limits.
+- The "extracted mass" is a ledger quantity with no physical extraction model
+  behind it, and no processing stage exists in code.
+- The auction's energy term does not discriminate between bidders in practice:
+  the nearest capable robot always wins.
+- Delay tolerance is a design principle. Nothing yet injects or tests a delay or
+  a communications blackout.
+- The auction-cycle latency target of 2 s is not met. The measured value is 5.5 s.
+
+There is no hardware in the loop and no field trial. The claim SELENE makes
+today is architectural: that this decomposition and this descriptor-plus-HAL
+boundary are the right shape for the problem. That claim has not yet been tested
+against a real robot. The repository is private and this page describes it
+rather than linking to it.

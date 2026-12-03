@@ -1,0 +1,82 @@
+---
+title: 'star_tracer'
+tagline: 'Trajectory analysis organized around the engineering decision, not the propagator'
+kind: 'instrument'
+org: 'Independent'
+role: 'Author'
+period: 'Sep 2026'
+year: 2026
+status: 'In development'
+summary: 'An installable Python package of spacecraft trajectory workbenches: orbit and ground-track analysis, maneuver trades, Lambert targeting, rendezvous, uncertainty, batch orbit determination, and interplanetary porkchops. Each one is available interactively, from a CLI, or as an offline HTML report. It consolidates older experiment code with the originals preserved byte-for-byte. Version 0.1.0 is paused, and its CI is red for a reason not yet diagnosed.'
+domains:
+  - 'Astrodynamics'
+  - 'Mission design'
+  - 'Orbit determination'
+stack:
+  - 'Python'
+  - 'NumPy / SciPy'
+  - 'pandas'
+  - 'Plotly'
+  - 'Streamlit'
+  - 'pytest'
+metrics:
+  - value: '7'
+    label: 'Workbenches'
+    note: 'Orbit, maneuvers, Lambert, rendezvous, uncertainty, OD, interplanetary'
+  - value: '48'
+    label: 'Tests passing locally'
+    note: 'CI matrix currently failing, cause undetermined'
+  - value: '2.5%'
+    label: 'Covariance vs. Monte Carlo'
+    note: 'Diagonal agreement against 50,000 seeded samples'
+  - value: '53'
+    label: 'Legacy files preserved'
+    note: 'Byte-for-byte, SHA-256 manifest'
+repo: 'https://github.com/JusHoya/star_tracer'
+featured: false
+order: 10
+provenance: 'public-repo'
+draft: false
+---
+
+## Start from the question
+
+Most astrodynamics code is organized around the propagator. star_tracer is
+organized around the decision an engineer is trying to make: Is this orbit
+visible from that station? What does this transfer cost? Is this Lambert
+solution through the planet? How fast does this uncertainty grow? Each
+workbench answers one kind of question and shows the assumptions behind the
+answer.
+
+The seven workbenches cover two-body and J2 orbit propagation with ground
+tracks, station access, and RSW comparison; Hohmann transfers, plane changes,
+and the rocket equation; zero-revolution Lambert targeting with a
+surface-intersection flag; Clohessy–Wiltshire rendezvous with two-impulse
+transfers; linear covariance propagation checked against seeded Monte Carlo;
+batch least-squares orbit determination; and Earth–Mars and Earth–Venus
+porkchop plots. Each workbench runs as an interactive Streamlit page, through a
+CLI, from the Python API, or as a self-contained HTML report.
+
+## Checks with stated tolerances
+
+The package's validation notes state their checks in numbers. A 400 km to GEO
+Hohmann transfer costs 3,854 ± 2 m/s with a 5.29 ± 0.02 h coast. Propagated
+covariance matches 50,000 seeded Monte Carlo samples, with diagonal terms within
+2.5%. star_tracer consolidates older experiment code, and all 53 original files
+are kept byte-for-byte under a SHA-256 manifest, so anything ported can be
+compared with its source.
+
+## What it does not do
+
+The model notes are explicit about the limits. There is no drag, solar radiation
+pressure, third-body, or finite-thrust modeling. UTC is approximated as UT1.
+Planetary checks are sanity checks, not comparisons against DE440 or Horizons.
+A Monte Carlo exceedance is not a collision probability, and C3 is not
+injection Δv. Higher-order perturbations and range/Doppler orbit determination
+from the legacy code are preserved but not yet ported.
+
+The work paused in September 2026. Tests, lint, and wheel builds pass locally,
+but the CI matrix fails on every OS and Python combination for a reason that
+has not been determined. Diagnosing that failure is the next step. The
+repository is public, but no open-source license has been assigned yet.
+Public visibility is not a license to reuse the code.

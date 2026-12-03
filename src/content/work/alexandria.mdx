@@ -1,0 +1,93 @@
+---
+title: 'Alexandria'
+tagline: 'Graduate aerospace coursework, rebuilt as an instrument you can push on'
+kind: 'instrument'
+org: 'Independent'
+role: 'Architect'
+period: 'Oct 2026 — Present'
+year: 2026
+status: 'In development'
+summary: 'A local-first interactive encyclopedia of graduate aerospace engineering. Every lesson has explorable 2D and 3D figures, problems that draw fresh seeded numbers on each attempt, Python that runs in the browser, and spaced review. Every model is cross-checked against an independent NumPy reference. Four subject areas are built out of roughly eleven planned, and nothing is deployed yet.'
+domains:
+  - 'Astrodynamics'
+  - 'Propulsion'
+  - 'Attitude dynamics & control'
+  - 'Learning systems'
+stack:
+  - 'TypeScript (strict)'
+  - 'Astro + MDX'
+  - 'three.js'
+  - 'Pyodide'
+  - 'NumPy reference'
+  - 'Vitest'
+  - 'Playwright + axe'
+metrics:
+  - value: '45'
+    label: 'Modules'
+    note: 'Orbital mechanics, two propulsion courses, attitude dynamics & control'
+  - value: '208'
+    label: 'Problem templates'
+    note: 'Each draws fresh seeded numbers'
+  - value: '1,581'
+    label: 'Quantities cross-checked'
+    note: 'Against an independent NumPy reference, ≥1,000 seeded rows each'
+  - value: '5,140'
+    label: 'Unit tests'
+    note: 'Plus 3,746 end-to-end tests passing'
+featured: false
+order: 4
+provenance: 'personal'
+draft: false
+---
+
+## Coursework that stays usable
+
+Graduate coursework is usually finished the day it is graded. Notes go into a
+drawer, homework code stops running, and the intuition behind it fades. A
+practicing engineer who needs that intuition back has a textbook and not much
+else.
+
+Alexandria rebuilds that material as something to use instead of reread. Each
+lesson is written from the physics. Its figures can be dragged and re-parameterized, its 3D scenes rotated,
+and its homework-style problems draw new seeded numbers on every attempt, so the
+answer cannot be memorized. A predict-then-reveal pattern asks for a guess
+before showing the result. A systems graph shows how a change to one parameter
+moves through the model. Python cells run in the browser, and a spaced-review
+scheduler brings concepts back before they are forgotten.
+
+## Scope today
+
+One content pack covers four courses: orbital mechanics, two propulsion courses,
+and spacecraft attitude dynamics and control. That is 45 modules, 69 lessons,
+201 concept pages, and 208 problem templates. The lessons carry roughly 330
+interactive figures, 33 3D scenes, and 69 in-browser Python cells. The site
+builds to 325 pages, all searchable offline. A second, deliberately unrelated
+demonstration pack shows that the platform has no aerospace assumptions built in.
+
+## A reference model checks every number
+
+The physics in the lessons is TypeScript. A separate Python package
+reimplements the same models in NumPy, independently. A cross-check tool runs
+both on at least a thousand seeded inputs per quantity and compares them:
+1,581 quantities in 71 groups agree, and the worst attitude discrepancy is
+2.6×10⁻⁷. The platform packages are pure and DOM-free, and a dependency guard
+enforces the boundary between platform and content. One codebase builds two
+editions, and a leak probe scans the public edition for personal material.
+
+## How it was built
+
+Alexandria went from first commit to its Phase 7 validation in fourteen days,
+across 508 commits on main. Nearly all of them were written by orchestrated agent teams working
+spec-first sprints, with each phase red-teamed against written exit criteria
+before it closed. Its widgets and numerical core reuse code from eris, the
+author's GN&C testbench.
+
+## Status and open items
+
+The Phase 7 validation returned GO WITH NOTES, and the notes are cosmetic or
+specific to the test environment. The project's own reports list the real open items: four of
+roughly eleven planned subject areas are built; a leak probe still flags answer
+leaks in some earlier lessons that have not been triaged; several modules are
+waiting on author decisions; and nothing is deployed. A public edition is
+planned for the final phase. Until then the repository is private and this page
+describes the project rather than linking to it.

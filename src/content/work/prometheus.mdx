@@ -1,0 +1,95 @@
+---
+title: 'Project Prometheus'
+tagline: 'Systems analysis for solar-powered compute in a dawn-dusk orbit'
+kind: 'instrument'
+org: 'Independent'
+role: 'Architect'
+period: 'Sep 2026 — Present'
+year: 2026
+status: 'In development'
+summary: 'An offline analysis workbench for formations of satellites in dawn-dusk sun-synchronous orbit that turn near-continuous sunlight into orbital compute. It closes one loop across orbit, power, compute, thermal and radiator sizing, formation geometry, passive collision safety, and manoeuvres. Its numerical tier is the star_reacher core, and every phase is gated against an independent reference. Seven of ten phases are complete.'
+domains:
+  - 'Astrodynamics'
+  - 'Spacecraft systems engineering'
+  - 'Formation flying'
+  - 'Space-based compute'
+stack:
+  - 'Python'
+  - 'NumPy / SciPy'
+  - 'star_reacher C++ core'
+  - 'React'
+  - 'three.js'
+  - 'ECharts'
+metrics:
+  - value: '7 / 10'
+    label: 'Phases complete'
+    note: 'GN&C budgets, multi-body, and release remain'
+  - value: '≤10 m'
+    label: 'Against GMAT'
+    note: 'Numerical tier, drag off; ≤100 m against Orekit with drag'
+  - value: '81'
+    label: 'Satellites in the reference ring'
+    note: 'Minimum separation held above 50 m over 24 h'
+  - value: '6.6×'
+    label: 'Solar energy vs. ground'
+    note: 'Dawn-dusk SSO against a 40° N ground site'
+featured: false
+order: 5
+provenance: 'personal'
+draft: false
+---
+
+## Why a dawn-dusk orbit
+
+A satellite in a dawn-dusk sun-synchronous orbit rides the terminator. Its
+orbital plane stays roughly perpendicular to the Sun line all year, so it spends
+almost no time in eclipse. Over a year it collects about 6.6 times the solar
+energy that the same panel area would collect at a ground site at 40° north. That
+makes the orbit a candidate for an unusual payload: compute. Public research
+proposals have sketched tightly packed formations of solar-powered satellites
+doing machine-learning work in orbit and exchanging data over short optical
+links.
+
+The open question is whether the whole system closes. Power is only one term.
+Waste heat has to be rejected by radiators that add mass. Tight formations have
+to stay apart without constant thrusting. Every manoeuvre costs propellant, and
+every metre of spacing changes the link budget. Project Prometheus is a
+workbench for asking that question with every coupling made explicit.
+
+## One loop, not seven spreadsheets
+
+Prometheus connects orbit, power, compute throughput, thermal and radiator
+sizing, formation geometry, passive collision safety, and manoeuvre planning in
+a single model. A change to altitude moves β-angle, eclipse fraction, power,
+heat load, radiator area, and the formation's safety margin together, so a
+trade study shows its consequences instead of hiding them in a hand-off between
+tools. Every run is keyed by a hash of its scenario, so a result can be traced
+back to the exact inputs that produced it.
+
+The physics is a pure Python package with no dependency on the interface. The
+high-fidelity numerical tier is the author's own
+star_reacher C++ core, reached through a single adapter. The
+interface is a desktop window that makes no network requests.
+
+## Gated against references
+
+Each phase closed only when it matched something independent:
+
+- Sun-synchronous inclination within 0.005° across 500–800 km.
+- Reference frames matched to astropy within 10⁻⁶. The observed error is about
+  4×10⁻⁹.
+- The numerical tier within 10 m of GMAT with drag off, and within 100 m of
+  Orekit with drag on.
+- An 81-satellite ring at 1 km scale that holds nearest-neighbour spacing of
+  100–200 m and a minimum separation above 50 m across 24 hours.
+- A 650 → 800 km Hohmann transfer at 79.10 m/s, within 0.05 m/s.
+
+## Status
+
+Phases 1 through 7 are complete. At the Phase 7 verification the suite stood at
+3,835 unit tests, and its 43 requirements are spread across ten gated phases. Phase 8 (GN&C technical performance measures),
+Phase 9 (multi-body effects), and Phase 10 (release) have not started. The
+software is pre-alpha and unreleased. It is a research and systems-engineering
+tool for screening a design space, not a flight-dynamics product. Its licence
+has not been decided, so the repository is private and this page describes it
+rather than linking to it.

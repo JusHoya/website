@@ -1,0 +1,98 @@
+---
+title: 'Creator Loop Kit'
+tagline: 'A streaming studio specified as playbooks, built on the creator''s own machine by the creator''s own agent'
+kind: 'instrument'
+org: 'Independent'
+role: 'Author'
+period: '2026'
+year: 2026
+status: 'In development'
+summary: 'A set of Markdown playbooks a creator hands to their own AI coding agent, which then builds a complete solo-streaming pipeline on their PC: brand, original music, intro sequence, an OBS show, an AI VOD editor that cuts each stream into a long-form video and Shorts, and a publisher that uploads privately by default. It ships as specification, not code. v1.0 is frozen and packaged; the tester beta has not yet run.'
+domains:
+  - 'AI-native engineering practice'
+  - 'Specification as product'
+  - 'Media automation'
+stack:
+  - 'Markdown playbooks'
+  - 'Agent skills'
+  - 'JSON config'
+  - 'Python'
+  - 'OBS Studio'
+  - 'YouTube Data API'
+metrics:
+  - value: '8 + 1'
+    label: 'Playbooks'
+    note: 'Eight core stages plus a stream-deck add-on'
+  - value: '3'
+    label: 'Agent skills'
+    note: 'VOD edit, publish, theme pack'
+  - value: '12'
+    label: 'Privacy block-list rules'
+    note: 'The packager refuses to build a zip that trips any of them'
+  - value: 'v1.0'
+    label: 'Current release'
+    note: 'Frozen 22 Nov 2026; pre-beta'
+featured: false
+order: 11
+provenance: 'personal'
+draft: false
+---
+
+## The product is the specification
+
+Most creator tooling is software: an app, a plugin, a subscription. Creator Loop
+Kit is deliberately not. It is a set of Markdown playbooks that a creator gives
+to the AI agent they already use, whether a coding agent or a chat assistant.
+The agent reads the playbooks and builds the system on the creator's own
+machine, against the creator's own accounts, in the creator's own brand.
+
+The reasoning is the same one that runs through the rest of this portfolio. An
+agent with a precise specification and explicit acceptance criteria will build
+a working system. An agent with a vague request will build a demo. The kit is
+the precise specification.
+
+## Eight stages and a loop
+
+The core playbooks run in order, numbered 00 through 07:
+
+- An **agent profile** that tells the agent how to work in this project.
+- **Brand** and **assets**, including original music, so nothing in the show is
+  borrowed.
+- **Motion**: a countdown, an intro, and a stinger.
+- **Overlays and the OBS show** itself.
+- A **VOD editor** that turns each recorded stream into a 10–15 minute video and
+  six to eight Shorts.
+- A **publisher** that uploads to YouTube, private by default.
+- **Autopilot**: when the stream stops, the edit starts.
+
+An optional ninth playbook adds a stream deck: a physical deck, a key-icon
+generator, and an on-screen virtual deck with a soundboard. It also ships as
+specification only.
+
+## Guardrails written into the conventions
+
+The kit's conventions file puts hard limits on the agent. The creator types
+every password and stream key. The agent asks before it installs anything,
+spends anything, or posts anything. Uploads are private until the creator
+decides otherwise. These rules exist because the agent is operating on a real
+person's accounts, and they are written down as conventions rather than left
+to the agent's judgment.
+
+## Packaging that checks itself
+
+The kit was frozen from a working personal setup, so the release process had
+to guarantee that none of that setup leaked into it. The packager builds each
+zip directly from a git tag. Before writing anything, it scans every line
+against twelve block-list patterns: personal names, channel identifiers, email
+addresses, local paths, hardware, and private tool names. A single match stops
+the build. Both v1.0 zips passed that scan.
+
+## Status
+
+v1.0 is frozen and packaged. A free tester beta is planned, followed by a paid
+launch. Pricing is not decided; it will be set from the testers' answers to a
+price-sensitivity survey rather than guessed. So far, one outside user has set
+the system up from scratch using only the playbooks. That is one data point,
+not a beta. There are no other test results and no revenue yet. The claim the kit makes
+is that a well-written specification can replace a software product for this
+audience, and one successful setup does not yet prove it.

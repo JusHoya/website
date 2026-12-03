@@ -5,7 +5,7 @@
    DISCLOSURE BOUNDARY: everything below is either printed on Melvin's own
    distributed résumé or published in a public github.com/JusHoya repository.
    No proprietary, export-controlled, or classified content appears anywhere in
-   this repository. Program names used here (GBSD, OPIR, HAWKEYE, SLS, KESTRAL)
+   this repository. Program names used here (GBSD, OPIR, HAWKEYE, SLS, Kestrel)
    are the ones he lists on that résumé.
    =========================================================================== */
 
@@ -39,7 +39,7 @@ export const nav = [
        verifiable from the résumé or the public repositories. --- */
 export const headlineStats = [
   { value: '8', unit: 'yrs', label: 'Flight & defense programs', note: 'Boeing, 2018–present' },
-  { value: '5', unit: 'pgms', label: 'GN&C roles delivered', note: 'GBSD · OPIR · HAWKEYE · SLS · KESTRAL' },
+  { value: '5', unit: 'pgms', label: 'GN&C roles delivered', note: 'GBSD · OPIR · HAWKEYE · SLS · Kestrel' },
   { value: '10', unit: 'repos', label: 'Public engineering systems', note: 'github.com/JusHoya' },
   { value: '6', unit: 'DOF', label: 'Simulator built from scratch', note: 'star_reacher, Apache-2.0' },
 ] as const;
@@ -93,72 +93,64 @@ export const capabilities = [
 ] as const;
 
 /* --- Career arc. Drives the /about timeline and the /resume experience
-       section. Program names as listed on the résumé. --- */
+       section. Program names and titles as listed on the November 2026
+       résumé (Career/_source). `resume: false` keeps an entry on /about only. --- */
 export const timeline = [
   {
-    id: 'kestral',
+    id: 'kestrel',
     org: 'The Boeing Company',
-    program: 'KESTRAL',
-    title: 'Lead GN&C Systems Engineer — Modeling & Simulation',
-    period: 'Jun 2024 — Present',
+    program: 'Kestrel',
+    title: 'Senior Systems Engineer — Lead GN&C, Modeling & Simulation',
+    period: 'May 2024 — Present',
     year: 2024,
+    resume: true,
     points: [
-      'Lead GN&C systems engineer for flight-software and navigation-algorithm development, including 6-DOF guidance test-case development.',
-      'Led an IMU trade study requiring international supplier collaboration and presented the results to the company’s chief technology officer, influencing enterprise procurement strategy.',
-      'Delivered two GN&C code releases and a ground-command emulator; lead GN&C contributor to flight-software formal qualification and hardware-in-the-loop activities.',
-    ],
-  },
-  {
-    id: 'ird',
-    org: 'The Boeing Company',
-    program: 'Independent Research & Development',
-    title: 'Systems Engineer — GN&C and Software',
-    period: 'Jan 2024 — Dec 2024',
-    year: 2024,
-    points: [
-      'Technical lead on a flight-demonstration project to raise the technology readiness level of an inertial measurement device by subjecting it to in-flight dynamics.',
-      'Filed an invention disclosure for a coordinate-frame tool (“AstroAlign”).',
+      'Lead GN&C systems engineer responsible for developing, maintaining, and delivering flight-software navigation algorithms. Delivered two GN&C code releases.',
+      'Develops the 6-DOF guidance test cases the flight algorithms are verified against, and supports GN&C flight-software qualification and hardware-in-the-loop activity.',
+      'Led an IMU trade study with international supplier collaboration and briefed the results to the Boeing chief technology officer, influencing enterprise procurement strategy.',
+      'IR&D technical lead (2024): a flight demonstration that raised the technology readiness level of an inertial measurement device by exposing it to in-flight dynamics.',
     ],
   },
   {
     id: 'sls',
     org: 'The Boeing Company',
-    program: 'Space Launch System',
-    title: 'Responsible Engineer — Electro-Mechanical Actuation System',
+    program: 'NASA Space Launch System',
+    title: 'Responsible Engineer — Upper-Stage TVC Electro-Mechanical Actuation',
     period: 'Oct 2020 — Jun 2024',
     year: 2020,
+    resume: true,
     points: [
-      'Responsible Engineer for the Electro-Mechanical Actuation System within Avionics on NASA’s Space Launch System.',
-      'Following a development-test failure, led the Root Cause Corrective Action, performed the actuation-engagement analysis, resolved hardware non-compliances, and presented findings to the Independent Review Team.',
-      'Coordinated Critical Design Review closure and secured NASA concurrence to proceed on development-test values and restart testing.',
-      'Consulted as a GN&C subject-matter expert across the wider SLS program.',
+      'Owned the Electro-Mechanical Actuation system within SLS Avionics. Translated system requirements into hardware, software, and interface specifications, and managed requirements and verification closure in DOORS / DNG and MBSE.',
+      'After a development-test failure, led the Root Cause Corrective Action, performed the actuation-engagement analysis, resolved the hardware non-compliances, briefed the Independent Review Team, and secured NASA concurrence to restart testing.',
+      'Coordinated Critical Design Review closure. Monitored supplier performance against integration and compliance requirements, and directed component testing, test procedures, and drawings across multiple sites.',
     ],
   },
   {
     id: 'opir',
     org: 'The Boeing Company',
-    program: 'OPIR / HAWKEYE',
-    title: 'Systems Engineering GN&C Lead',
+    program: 'OPIR Missile-Warning Constellation / HAWKEYE',
+    title: 'GN&C Systems Engineering Lead',
     period: 'Oct 2019 — Oct 2020',
     year: 2019,
+    resume: true,
     points: [
-      'Named GN&C lead for a proposed missile-warning satellite constellation; decomposed requirements for attitude & orbit control, command and control, and fault modes and autonomy.',
-      'Delivered the GN&C product set for a successful Systems Requirements Review — initial error budgets, states-and-modes definitions, vehicle/payload coordinate frames, architecture diagrams, and preliminary analysis.',
-      'Built a solar-array sizing tool (Python/MATLAB), a trajectory analysis tool suite, and a coordinate-frame definition tool; adapted a highly vetted Simulink simulation for performance validation.',
+      'Named GN&C lead 17 months after joining Boeing. Thread lead for attitude and orbit control, command and control, and fault modes and autonomy requirements.',
+      'Delivered the GN&C product set behind a successful customer Systems Requirements Review — initial error budgets, states and modes, space-vehicle and payload coordinate frames, architecture, and preliminary analysis — and repeated it for a successful PDR on HAWKEYE.',
+      'Built a solar-array sizing tool (Python / MATLAB) driven by orbit altitude and inclination, helped stand up a Simulink performance-validation simulation adapted from a heritage program, and contributed to the on-orbit payload calibration strategy.',
     ],
   },
   {
     id: 'gbsd',
     org: 'The Boeing Company',
     program: 'GBSD',
-    title: 'Systems Engineer — Avionics, GN&C, and Software',
+    title: 'Responsible Engineer — Guidance & Control, IMU, Rate/Velocity',
     period: 'May 2018 — Oct 2019',
     year: 2018,
+    resume: true,
     points: [
-      'Responsible Engineer for the Guidance & Control subsystem, the Inertial Measurement Unit, and Rate/Velocity sub-components; led the effort to derive system-level GN&C requirements.',
-      'Built the custom analysis stack where commercial tools fell short — a C++ sensor-dynamics model, MATLAB gravity-anomaly and processor-throughput analyses, and latency analysis.',
-      'Worked across structures, VS&A, and avionics through a sled-test design process to develop a sensor fixture used in a successful sled-test run.',
-      'Co-developed a Defense Logistics Agency parts-database parsing tool recognized as Company intellectual property and presented to the Boeing Technical Fellow Association.',
+      'Responsible Engineer for three subsystems. Led the derivation of system-level GN&C requirements and built the analysis behind them: a C++ sensor-dynamics model, MATLAB gravity-anomaly and processor-throughput analyses, and a latency analysis.',
+      'Co-designed a sensor fixture with the structures, VS&A, and avionics teams for a successful sled test.',
+      'Co-developed a parts-database tool designated Boeing intellectual property and presented it to the Boeing Technical Fellowship. Mentored new hires and tasked avionics interns.',
     ],
   },
   {
@@ -168,6 +160,7 @@ export const timeline = [
     title: 'Dynamics Teaching Assistant',
     period: 'Aug 2016 — May 2018',
     year: 2016,
+    resume: false,
     points: [
       'Teaching assistant for freshman and sophomore aerospace dynamics — lesson planning, project development, exam proctoring, and office-hour instruction.',
     ],
@@ -179,13 +172,87 @@ export const education = [
     school: 'Auburn University',
     degree: 'M.S., Aerospace Engineering',
     year: 'May 2018',
-    note: 'Thesis: spacecraft trajectory design to re-discover main-belt comet P/2013 R3 following its YORP-driven breakup.',
+    note: 'Graduate research: trajectories to re-discover main-belt comet P/2013 R3 after its breakup — N-body propagation, Lambert transfers, and 1,000-sample Monte Carlo.',
   },
   {
     school: 'Tuskegee University',
     degree: 'B.S., Aerospace Engineering',
     year: 'May 2015',
-    note: null,
+    note: 'Chief engineer, senior flight-vehicle design · Sigma Gamma Tau · Order of the Engineer · NCAA Division II student-athlete.',
+  },
+] as const;
+
+/* --- Core competencies, as listed on the November 2026 résumé. Drives the
+       /resume page; the home page keeps the depth-calibrated `capabilities`. --- */
+export const competencies = [
+  {
+    area: 'GN&C systems',
+    items: 'Pointing and knowledge error budgets and margin, requirements derivation and flow-down, states and modes, fault modes and autonomy, GN&C ICDs and interface specifications, V&V strategy (analysis, simulation, HIL)',
+  },
+  {
+    area: 'Attitude & orbit',
+    items: 'Star tracker, IMU, and reaction-wheel modeling; MEKF and error-state EKF; LinCov; Monte Carlo; Sobol sensitivity; orbit determination; formation flying (ROE, HCW); maneuver and Δv budgets',
+  },
+  {
+    area: 'Program',
+    items: 'SRR, PDR, CDR, Independent Review Team, RCCA, supplier oversight, trade studies, MBSE (Cameo), DOORS / DNG, Windchill, Jira',
+  },
+  {
+    area: 'Tools',
+    items: 'MATLAB / Simulink, Python (NumPy / SciPy), C++17 / Eigen, TypeScript, GMAT, Orekit, Git / CI',
+  },
+  {
+    area: 'AI',
+    items: 'Multi-agent engineering orchestration (Claude Code), MCP, local LLM serving (vLLM on NVIDIA DGX Spark), ONNX, Gymnasium',
+  },
+] as const;
+
+/* --- Independent space-systems R&D, as on the November 2026 résumé. Each
+       entry names the /work case study that carries its evidence; claims
+       here must not outrun that page. --- */
+export const independentWork = [
+  {
+    slug: 'prometheus',
+    title: 'Project Prometheus — orbital-compute analysis for dawn-dusk SSO satellite formations',
+    period: 'Sep 2026 — Present',
+    points: [
+      'Specified 43 requirements across 10 gated phases and delivered seven phases in nine days: one loop from orbit geometry to solar power, compute, radiator sizing, formation dynamics, and Δv budget for 81-satellite clusters.',
+      'Beta-angle and eclipse seasons (6.6× annual energy against a 40° N ground site), converged power–thermal radiator sizing, and J2-invariant formations with passive-safety and inter-satellite-link checks. Propagation cross-checked against GMAT (<10 m) and Orekit (<100 m); 3,800+ tests.',
+    ],
+  },
+  {
+    slug: 'eris',
+    title: 'eris — GN&C sensitivity and covariance-analysis testbench',
+    period: 'Oct 2026 — Present',
+    points: [
+      'Spacecraft ADCS chain with an MEKF, time-tag replay, and estimated star-tracker misalignment and latency states, extended to joint attitude and GPS orbit determination (up to 29 states). Also flies a 15-state INS/GNSS EKF and a 33-engine booster.',
+      'Every error source compared three ways — filter covariance, LinCov, and Monte Carlo — with an exactly additive variance budget and Sobol global sensitivity. 3,600+ unit and 389 end-to-end tests; 72 experiments checked against analytic oracles.',
+    ],
+  },
+  {
+    slug: 'star-reacher',
+    title: 'star_reacher — deterministic 6-DOF mission simulator (open source, v0.8.0)',
+    period: 'Jul — Sep 2026',
+    points: [
+      'C++17 / Eigen core with a Python front end: error-state EKF, Allan-deviation-checked IMU error models, harmonic gravity, SRP, third-body, DE440.',
+      'Validated against GMAT and Orekit: LEO 0.015 m RMS, Molniya 0.16 m, and lunar orbit 7.2 m over 7 days. 870+ tests, four-platform CI, SHA-256 bit-identical reruns.',
+    ],
+  },
+  {
+    slug: 'selene',
+    title: 'SELENE — autonomous lunar ISRU fleet coordination',
+    period: 'Apr 2026 — Present',
+    points: [
+      'ROS 2 / Gazebo prototype: hierarchical mission decomposition, a sealed-bid task auction, Bayesian resource mapping, and per-rover state-machine autonomy behind a hardware abstraction layer. A ten-robot simulated fleet moved 94.85 kg of ledger mass in 30 minutes; 2,300+ tests.',
+    ],
+  },
+  {
+    slug: 'agent-orchestration',
+    title: 'AI-native engineering method',
+    period: '2025 — Present',
+    points: [
+      'A multi-agent framework in which a PRD with numbered exit criteria drives tiered AI agents in isolated git worktrees, and independent red-team agents try to disprove each claim before it counts. It delivered the tools above — 10,000+ automated tests — on nights and weekends.',
+    ],
   },
 ] as const;
 
@@ -193,12 +260,12 @@ export const recognition = [
   { year: '2024', text: 'IMU trade study presented to the Boeing chief technology officer, influencing enterprise procurement strategy.' },
   { year: '2024', text: 'Invention disclosure filed for a coordinate-frame tool.' },
   { year: '2023', text: 'NASA concurrence secured to proceed on development-test values and restart SLS actuation testing.' },
-  { year: '2018', text: 'Selected to present Company-IP parts-database tool to the Boeing Technical Fellow Association.' },
+  { year: '2018', text: 'Parts-database tool designated Boeing intellectual property, presented to the Boeing Technical Fellowship.' },
   { year: '—', text: 'Completed the All-Source Position, Navigation, and Control course at UCLA.' },
   { year: '—', text: 'Member, American Astronautical Society.' },
 ] as const;
 
-export const clearance = 'Secret' as const;
+export const clearance = 'Active Secret' as const;
 
 export const languages = [
   'C++17',

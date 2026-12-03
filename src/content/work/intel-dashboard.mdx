@@ -21,7 +21,6 @@ stack:
   - 'Node.js'
   - 'WebSockets / SSE'
   - 'Zod'
-  - 'Playwright'
   - 'Vite'
 metrics:
   - value: '6'
@@ -38,7 +37,7 @@ metrics:
     note: 'Rolling 30-day accuracy; below it the category pauses itself'
 repo: 'https://github.com/JusHoya/intel_dashboard'
 featured: false
-order: 7
+order: 9
 provenance: 'public-repo'
 draft: false
 ---
@@ -56,8 +55,9 @@ city markers, live flight tracking from OpenSky, and satellite tracking
 propagated from CelesTrak two-line elements through SGP4. Around it sit crypto
 and equity price feeds with TradingView charts, dense AG Grid tables, GDELT and
 YouTube news panels filtered by geography, a command bar, and five saved layout
-presets in a tiling window manager. A Node.js backend acts as WebSocket relay and
-API proxy so keys stay off the client and rate limits are managed in one place.
+presets in a tiling window manager. The design calls for a Node.js backend that
+relays WebSockets and proxies APIs so that keys stay off the client. A later code audit, described
+below, found that this layer is not built yet.
 
 None of that is the interesting part.
 
@@ -151,3 +151,5 @@ specification and is only partly implemented; the project has not yet met its ow
 bar. And nothing here claims a signal has demonstrated an edge. The framework
 that would prove or disprove one exists; the evidence does not, and it will not
 be asserted before it does.
+
+A code-level audit in August 2026 went further than this page originally did. It found that the v1 documents describe more than the code delivers. There is no WebSocket relay, the one API key in use is served to the browser, and the specified test layers exist only in prose. Signal accuracy has never been measured. The audit became the input to the next version, which carried the markets, news-bias, and signal work onto an open-source 3D globe as God's Eye View — Intelligence Channels.

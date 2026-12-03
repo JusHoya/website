@@ -1,0 +1,112 @@
+---
+title: 'eris'
+tagline: 'Sensitivity and covariance analysis for GN&C, in 3D'
+kind: 'instrument'
+org: 'Independent'
+role: 'Architect and sole developer'
+period: 'Oct 2026 — Present'
+year: 2026
+status: 'In development'
+summary: 'A browser-based GN&C testbench: change a sensor''s noise, timing, or mounting and watch the error propagate through navigation, guidance, and control on four vehicles, in 3D. It then sets three answers side by side: what the filter claims, what linear covariance predicts, and what Monte Carlo measures. It is a teaching and analysis instrument, not flight software, and it says so.'
+domains:
+  - 'Guidance, navigation & control'
+  - 'Covariance analysis'
+  - 'Sensor fusion'
+  - 'Global sensitivity analysis'
+stack:
+  - 'TypeScript (strict)'
+  - 'three.js'
+  - 'Web Workers'
+  - 'Vite'
+  - 'uPlot'
+  - 'KaTeX'
+  - 'Vitest'
+  - 'Playwright'
+metrics:
+  - value: '3,619'
+    label: 'Unit tests passing'
+    note: 'Plus 389 end-to-end tests across 45 specs'
+  - value: '4'
+    label: 'Vehicles'
+    note: 'Spacecraft, fighter jet, quadcopter, super-heavy booster'
+  - value: '72'
+    label: 'Guided presets'
+    note: 'Each preset''s quoted numbers asserted through the real engine'
+  - value: '8'
+    label: 'Phases built'
+    note: 'Deploy phase built on a branch, not merged'
+featured: true
+order: 2
+provenance: 'personal'
+draft: false
+---
+
+## Three answers to one question
+
+Every navigation filter makes a claim about itself: its covariance, P, says how
+wrong it believes it is. Linear covariance analysis makes a second, independent
+prediction from the linearized error dynamics. Monte Carlo makes a third by
+running the nonlinear system many times and measuring. On a healthy design the
+three agree. Where they disagree, something is mis-modeled, mistuned, or outside
+the region where linearization holds, and finding that disagreement is most of
+the job.
+
+eris puts those three answers on the same screen. The 3D scene shows truth,
+estimate, and the filter's own 3σ claim side by side. A covariance chapter then
+separates what the filter claims from what actually happens: LinCov, Monte Carlo
+run in Web Workers, an error budget that sums exactly in variance, correlation
+heatmaps, NEES and NIS consistency checks, and sensitivity sweeps with a tornado
+chart that flags where the linear model stops being valid.
+
+## Four vehicles, one engine
+
+Vehicles are plug-ins on a shared multi-rate engine and can be switched while it
+runs:
+
+- A **spacecraft** with a multiplicative extended Kalman filter on star-tracker
+  and gyro measurements.
+- An **F-16-class jet** built on the Stevens, Lewis, and Johnson model with the
+  published NASA TP-1538 aerodynamic tables.
+- A **quadcopter** with a PX4-style control cascade.
+- A **super-heavy booster** with 33 engines, flown to a tower catch or a
+  droneship landing.
+
+The aircraft, drone, and booster share one 15-state INS/GNSS error-state filter.
+Measurements that arrive late are handled properly: the filter rewinds to the
+measurement's time tag and replays forward.
+
+## Phases that can be switched off
+
+The build went in phases: augmented states in Phase 4 (star-tracker mount
+misalignment and time offset; GNSS lever arm, IMU misalignment, and latency),
+joint attitude and orbit determination in Phase 5, and Sobol global sensitivity
+indices with bootstrap confidence intervals in Phase 6. An expert mode in
+Phase 8 shows each filter's mathematics beside the source code that implements
+it.
+
+Every option added after a phase is opt-in. With all of Phase 5 switched off,
+every earlier preset on every vehicle reproduces the pre-Phase 5 build bit for
+bit, across every channel and the final covariance, and a probe script proves it
+by digest. New capability never silently moves an old answer.
+
+## Numbers that check themselves
+
+The guided presets quote specific numbers, and those numbers are not prose.
+Each one is either an analytic value or a claim in a single table that a unit
+test asserts through the real engine on every seed. A test rejects any quoted
+number that is neither. One example: a 1 mg accelerometer bias across a
+60-second GNSS outage produces 17.652 m of position error, matched to the closed
+form. The star-tracker misalignment presets show the other side. When a second
+attitude reference makes the misalignment observable, the filter calibrates it.
+When it does not, the filter's uncertainty stays at its prior and the filter
+says so, without tuning to hide it.
+
+## What it does not claim
+
+The README lists its own known gaps. None of the vehicle models has been
+validated against flight data, and the booster figures are estimates. Two of
+the Phase 6 exit criteria were not met because the Sobol confidence intervals
+for the jet and booster are too wide. Several Phase 4 consistency gaps are
+documented and still open. There is no CI pipeline and no public deployment
+yet. The repository is private and the code is proprietary for now, so this
+page describes the project rather than linking to it.
